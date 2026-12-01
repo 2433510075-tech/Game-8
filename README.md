@@ -45,8 +45,9 @@ Endpoint hiện có: `GET /api/health`, `GET /api/scenarios`, `GET /api/scenario
 Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: `https://<ten>.onrender.com`.
 
 ## Deploy web (URL truy cập online)
-**URL bản chạy:** `https://<tai-khoan-github>.github.io/<ten-repo>/`  <- điền sau khi deploy xong
-(Quản trị: `.../admin.html`)
+**URL bản chạy:** https://2433510075-tech.github.io/Game-8/  
+
+(Quản trị: https://2433510075-tech.github.io/Game-8/admin.html)
 
 Cách 1 - GitHub Pages (có sẵn workflow `.github/workflows/deploy.yml`):
 1. Tạo repo GitHub, đẩy toàn bộ thư mục game8 lên nhánh `main`.
