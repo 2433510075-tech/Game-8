@@ -28,6 +28,10 @@
   #gate { max-width: 420px; margin: 12vh auto 0; padding: 0 16px; }
   #gate input { width:100%; background:#0f1226; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; margin-bottom:10px; }
   #gate label { display:block; color:var(--mute); font-size:14px; margin-bottom:4px; }
+  .tag.admin { color: var(--acc); border-color: var(--acc); } .tag.locked { color: var(--bad); border-color: var(--bad); }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px; }
+  .tools input { background:#0f1226; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; min-width:200px; }
+  td.act button { padding:5px 10px; font-size:14px; margin:0 4px 4px 0; } button:disabled { opacity:.4; cursor:not-allowed; }
   .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; color:var(--mute); font-size:14px; }
 </style>
 </head>
@@ -46,11 +50,24 @@
 </div>
 <main id="app" hidden>
   <div class="topbar"><span id="who"></span><button id="logout">Đăng xuất</button></div>
-  <h1>Quản trị tình huống</h1>
-  <p class="sub">Dán hoặc tải kịch bản JSON, kiểm tra, rồi thêm vào thư viện. Tình huống mới xuất hiện ngay trong game ở cùng trình duyệt này.</p>
+  <h1>Quản trị</h1>
+  <p class="sub">Quản lý người dùng và thư viện tình huống.</p>
+  <section id="usersSec">
+    <h2>Quản lý người dùng</h2>
+    <div class="tools">
+      <input id="uq" placeholder="Tìm theo tên đăng nhập" aria-label="Tìm người dùng">
+      <button id="usearch">Tìm</button>
+      <button id="ureload">Tải lại</button>
+      <span id="utotal" class="mute"></span>
+    </div>
+    <table id="users"><thead><tr><th>Tên đăng nhập</th><th>Quyền</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody></tbody></table>
+    <p id="umsg" class="mute" aria-live="polite">Đang tải danh sách...</p>
+  </section>
+
 
   <section>
-    <h2>1. Nhập và kiểm tra kịch bản</h2>
+    <h2>Nhập và kiểm tra kịch bản</h2>
+    <p class="mute" style="margin-top:0">Dán hoặc tải kịch bản JSON, kiểm tra, rồi thêm vào thư viện. Tình huống mới xuất hiện ngay trong game ở cùng trình duyệt này.</p>
     <textarea id="src" spellcheck="false" placeholder='{"id": "ten_khong_dau", "title": "...", "start": "start", "characters": {...}, "nodes": [...]}'></textarea>
     <div class="row">
       <input type="file" id="file" accept=".json,application/json">
@@ -63,7 +80,7 @@
   </section>
 
   <section>
-    <h2>2. Thư viện của bạn (trong trình duyệt này)</h2>
+    <h2>Thư viện của bạn (trong trình duyệt này)</h2>
     <table id="lib"><thead><tr><th>Tình huống</th><th>Kết cục</th><th></th></tr></thead><tbody></tbody></table>
     <p id="empty" class="mute">Chưa có tình huống nào được thêm.</p>
     <div class="row"><a class="btn primary" href="index.html">Mở game để chơi ngay</a></div>
@@ -84,7 +101,11 @@
 
   function show(ok, name) {
     $("gate").hidden = ok; $("app").hidden = !ok;
-    if (ok) $("who").textContent = "Đăng nhập: " + name + " (admin)";
+    if (ok) {
+      $("who").textContent = "Đăng nhập: " + name + " (admin)";
+      window.Game8Admin.username = name;
+      document.dispatchEvent(new CustomEvent("game8:admin-ready"));
+    }
   }
   function ping(token) {
     return fetch(API + "/admin/ping", { headers: { Authorization: "Bearer " + token } }).then(function (r) {
@@ -115,6 +136,86 @@
     if (pr.status === 200) show(true, pr.data.username);
     else { set(null); show(false); if (pr.status === 403) msg("Tài khoản này không phải quản trị viên."); }
   }).catch(function () { show(false); msg("Không kết nối được máy chủ."); });
+})();
+</script>
+<script>
+/* Mục 6: quản lý người dùng. Quyền thật nằm ở API; nút bị ẩn/khóa ở đây chỉ để dễ dùng. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var started = false;
+  function api(method, path, body) {
+    var h = { Authorization: "Bearer " + window.Game8Admin.token() };
+    if (body) h["Content-Type"] = "application/json";
+    return fetch(window.Game8Admin.api + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        if (r.status === 204) return { status: 204, data: {} };
+        return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; });
+      });
+  }
+  function say(t, bad) { var m = $("umsg"); m.textContent = t || ""; m.className = bad ? "err" : "mute"; }
+  function detail(res, fallback) {
+    var d = res.data && res.data.detail;
+    return typeof d === "string" ? d : fallback;
+  }
+  function cell(tr, text, cls) {
+    var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td;
+  }
+  function badge(td, text, cls) {
+    var s = document.createElement("span"); s.className = "tag " + (cls || ""); s.textContent = text; td.appendChild(s);
+  }
+  function btn(td, text, fn, disabled) {
+    var b = document.createElement("button"); b.textContent = text; b.disabled = !!disabled; b.onclick = fn; td.appendChild(b);
+  }
+  function fmt(iso) { return iso ? new Date(iso).toLocaleDateString("vi-VN") : "-"; }
+
+  function patch(u, body, okText) {
+    say("Đang cập nhật...");
+    api("PATCH", "/admin/users/" + u.id, body).then(function (res) {
+      if (res.status === 200) { say(okText); load(); } else say(detail(res, "Không cập nhật được"), true);
+    }).catch(function () { say("Không kết nối được máy chủ.", true); });
+  }
+  function remove(u) {
+    if (!confirm('Xóa hẳn tài khoản "' + u.username + '"? Không thể hoàn tác.')) return;
+    say("Đang xóa...");
+    api("DELETE", "/admin/users/" + u.id).then(function (res) {
+      if (res.status === 204) { say('Đã xóa "' + u.username + '".'); load(); } else say(detail(res, "Không xóa được"), true);
+    }).catch(function () { say("Không kết nối được máy chủ.", true); });
+  }
+
+  function draw(items) {
+    var tb = document.querySelector("#users tbody"); tb.innerHTML = "";
+    items.forEach(function (u) {
+      var self = u.username === window.Game8Admin.username, tr = document.createElement("tr");
+      var n = cell(tr, u.username); if (self) { var me = document.createElement("span"); me.className = "mute"; me.textContent = " (bạn)"; n.appendChild(me); }
+      badge(cell(tr, ""), u.role === "admin" ? "admin" : "player", u.role === "admin" ? "admin" : "");
+      badge(cell(tr, ""), u.is_active ? "Hoạt động" : "Đã khóa", u.is_active ? "" : "locked");
+      cell(tr, fmt(u.created_at), "mute");
+      var act = cell(tr, "", "act");
+      btn(act, u.role === "admin" ? "Hạ xuống player" : "Nâng lên admin", function () {
+        patch(u, { role: u.role === "admin" ? "player" : "admin" }, 'Đã đổi quyền của "' + u.username + '".');
+      }, self);
+      btn(act, u.is_active ? "Khóa" : "Mở khóa", function () {
+        patch(u, { is_active: !u.is_active }, u.is_active ? 'Đã khóa "' + u.username + '".' : 'Đã mở khóa "' + u.username + '".');
+      }, self);
+      btn(act, "Xóa", function () { remove(u); }, self);
+      tb.appendChild(tr);
+    });
+  }
+  function load() {
+    var q = $("uq").value.trim();
+    api("GET", "/admin/users?limit=200&q=" + encodeURIComponent(q)).then(function (res) {
+      if (res.status !== 200) { say(detail(res, "Không tải được danh sách"), true); return; }
+      draw(res.data.items);
+      $("utotal").textContent = "Tổng: " + res.data.total + " người dùng" + (res.data.total > res.data.items.length ? " (hiện " + res.data.items.length + ")" : "");
+      say(res.data.items.length ? "" : "Không có người dùng nào khớp.");
+    }).catch(function () { say("Không kết nối được máy chủ. Thử lại sau ít phút.", true); });
+  }
+  function start() { if (started) return; started = true; load(); }
+
+  $("usearch").onclick = load; $("ureload").onclick = load;
+  $("uq").onkeydown = function (ev) { if (ev.key === "Enter") load(); };
+  document.addEventListener("game8:admin-ready", start);
+  if (!$("app").hidden && window.Game8Admin && window.Game8Admin.username) start();
 })();
 </script>
 <script src="validator.js"></script>
