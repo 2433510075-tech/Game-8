@@ -42,7 +42,8 @@ Máy: `python tools/add_scenario.py file.json` (hoặc chép vào scenarios/user
     uvicorn server.main:app --reload --port 8001     # tài liệu API: http://localhost:8001/docs
     python tests/test_server.py                      # cần thêm: pip install httpx
 Endpoint hiện có: `GET /api/health`, `GET /api/scenarios`, `GET /api/scenarios/{id}`. CORS cấu hình qua `ALLOWED_ORIGINS` (xem `.env.example`).
-Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: `https://<ten>.onrender.com`.
+Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: 
+`https://game8-api-rvvy.onrender.com`.
 
 ## Deploy web (URL truy cập online)
 **URL bản chạy:** https://2433510075-tech.github.io/Game-8/  
