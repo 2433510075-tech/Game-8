@@ -1,0 +1,931 @@
+{
+ "id": "ngay_dau_di_lam",
+ "title": "Ngày đầu đi làm",
+ "summary": "Chương 1 tại công ty: chào hỏi, nhận việc mơ hồ, chuyện nói xấu ở pantry và một lỗi dữ liệu trước giờ họp.",
+ "player": "Minh",
+ "stats": {
+  "empathy": "Đồng cảm",
+  "professionalism": "Chuyên nghiệp",
+  "trust": "Tin tưởng"
+ },
+ "stat_start": 50,
+ "characters": {
+  "lan": {
+   "name": "Chị Lan",
+   "role": "Trưởng nhóm Phân tích",
+   "color": [
+    214,
+    102,
+    120
+   ]
+  },
+  "hung": {
+   "name": "Anh Hùng",
+   "role": "Chuyên viên dữ liệu",
+   "color": [
+    86,
+    132,
+    196
+   ]
+  },
+  "mai": {
+   "name": "Mai",
+   "role": "Đồng nghiệp cùng đợt",
+   "color": [
+    120,
+    180,
+    110
+   ]
+  },
+  "boss": {
+   "name": "Giám đốc Tuấn",
+   "role": "Giám đốc kinh doanh",
+   "color": [
+    150,
+    120,
+    90
+   ]
+  }
+ },
+ "start": "start",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "line",
+   "scene": "lobby",
+   "time": "08:45",
+   "chars": {},
+   "speaker": null,
+   "text": "Thứ Hai, 8 giờ 45. Minh đứng trước cửa kính của công ty, ngày đầu tiên đi làm chính thức sau khi tốt nghiệp.",
+   "mood": "neutral",
+   "next": "n1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n1",
+   "type": "line",
+   "scene": "lobby",
+   "time": "08:45",
+   "chars": {},
+   "speaker": "minh",
+   "text": "Hít thở sâu nào. Mình đã tập câu chào này cả tuần rồi... Chỉ cần tự tin và rõ ràng.",
+   "mood": "neutral",
+   "next": "n2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n2",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Chào em! Em là Minh đúng không? Chị là Lan, trưởng nhóm Phân tích. Chào mừng em đến với công ty.",
+   "mood": "smile",
+   "next": "c1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c1",
+   "type": "choice",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "prompt": "Minh đáp lại chị Lan thế nào?",
+   "options": [
+    {
+     "text": "\"Chào chị Lan ạ! Em là Minh, em rất vui được làm việc cùng nhóm. Mong chị chỉ bảo em nhiều ạ.\"",
+     "effects": {
+      "trust": 10,
+      "professionalism": 5
+     },
+     "flags": {
+      "polite": true
+     },
+     "feedback": "Chào rõ ràng, nêu tên và thể hiện tinh thần học hỏi giúp tạo ấn tượng đầu tiên tốt.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ... vâng ạ.\" (cúi mặt, nói nhỏ)",
+     "effects": {
+      "trust": -5,
+      "professionalism": -5
+     },
+     "flags": {},
+     "feedback": "Trả lời quá ngắn và né ánh mắt khiến người đối diện khó đọc được thái độ của bạn. Một câu giới thiệu ngắn là đủ để tạo thiện cảm.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Ừ, em đây. Chị chờ em chút, em nhắn tin xong đã.\" (mắt vẫn nhìn điện thoại)",
+     "effects": {
+      "trust": -15,
+      "professionalism": -15
+     },
+     "flags": {
+      "rude": true
+     },
+     "feedback": "Dùng điện thoại khi đang chào cấp trên là thiếu tôn trọng. Hãy cất điện thoại và dành sự chú ý cho người đối diện.",
+     "next": "r1"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "rude": true
+      }
+     },
+     "to": "r1_rude"
+    },
+    {
+     "if": {
+      "flags": {
+       "polite": true
+      }
+     },
+     "to": "r1_polite"
+    }
+   ],
+   "default": "r1_neutral"
+  },
+  {
+   "id": "r1_polite",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Chị rất thích tinh thần đó. Có gì chưa rõ em cứ hỏi nhé.",
+   "mood": "smile",
+   "next": "task",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_rude",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Lần sau gặp đồng nghiệp, em để điện thoại sang một bên nhé. Chị bỏ qua lần này vì là ngày đầu.",
+   "mood": "worried",
+   "next": "task",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_neutral",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Không sao, em cứ thoải mái. Vào việc thôi nhé.",
+   "mood": "neutral",
+   "next": "task",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "task",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Chiều nay 17 giờ chị cần bản báo cáo doanh số tuần cho buổi họp với giám đốc. Em lấy số liệu từ file chung và làm biểu đồ theo từng khu vực giúp chị.",
+   "mood": "neutral",
+   "next": "c2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c2",
+   "type": "choice",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "prompt": "Yêu cầu hơi mơ hồ. Minh sẽ làm gì?",
+   "options": [
+    {
+     "text": "\"Chị cho em hỏi thêm: báo cáo theo mẫu nào, có cần so sánh với tuần trước không, và em gửi chị qua kênh nào ạ?\"",
+     "effects": {
+      "trust": 8,
+      "professionalism": 8
+     },
+     "flags": {
+      "clarified": true
+     },
+     "feedback": "Hỏi lại yêu cầu ngay từ đầu giúp tránh làm sai và làm lại, đồng thời cho thấy bạn nghiêm túc.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Dạ em làm được ạ, chị yên tâm!\" (không hỏi thêm gì)",
+     "effects": {
+      "trust": 3,
+      "professionalism": -3
+     },
+     "flags": {},
+     "feedback": "Nhận việc ngay nghe có vẻ chủ động, nhưng nếu đoán sai định dạng hay yêu cầu bạn sẽ mất thời gian sửa lại.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Chị ơi em chưa quen hệ thống nên chắc không kịp đâu ạ.\"",
+     "effects": {
+      "trust": -10,
+      "professionalism": -8
+     },
+     "flags": {
+      "overwhelmed": true
+     },
+     "feedback": "Nói giới hạn của mình là đúng, nhưng từ chối thẳng mà không đề xuất hướng xử lý (cần hỗ trợ gì, làm được phần nào) sẽ khiến cấp trên thấy bạn thiếu chủ động.",
+     "next": "r2"
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "clarified": true
+      }
+     },
+     "to": "r2_clear"
+    },
+    {
+     "if": {
+      "flags": {
+       "overwhelmed": true
+      }
+     },
+     "to": "r2_over"
+    }
+   ],
+   "default": "r2_vague"
+  },
+  {
+   "id": "r2_clear",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Câu hỏi hay đấy. Mẫu ở thư mục Templates, nhớ so sánh với tuần trước, xong gửi email cho chị nhé.",
+   "mood": "smile",
+   "next": "pantry",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r2_over",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Chị hiểu em còn lạ hệ thống. Nhưng lần sau em nói rõ cần hỗ trợ gì, chị sẽ giúp được. Giờ em cứ làm phần nào làm được trước.",
+   "mood": "worried",
+   "next": "pantry",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r2_vague",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Tốt, chị chờ báo cáo của em.",
+   "mood": "neutral",
+   "next": "pantry",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "pantry",
+   "type": "line",
+   "scene": "pantry",
+   "time": "11:30",
+   "chars": {
+    "hung": "center",
+    "mai": "right"
+   },
+   "speaker": null,
+   "text": "Giờ nghỉ trưa. Ở pantry, anh Hùng bước đến cạnh Minh, Mai đang pha cà phê ở góc phòng.",
+   "mood": "neutral",
+   "next": "n15",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n15",
+   "type": "line",
+   "scene": "pantry",
+   "time": "11:30",
+   "chars": {
+    "hung": "center",
+    "mai": "right"
+   },
+   "speaker": "hung",
+   "text": "Này Minh, anh đang kẹt deadline khác. Em làm giúp anh bảng chấm công tuần này nhé, chỉ mất khoảng 15 phút thôi.",
+   "mood": "smile",
+   "next": "c3",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c3",
+   "type": "choice",
+   "scene": "pantry",
+   "time": "11:30",
+   "chars": {
+    "hung": "center",
+    "mai": "right"
+   },
+   "prompt": "Minh trả lời anh Hùng ra sao?",
+   "options": [
+    {
+     "text": "\"Em muốn giúp anh, nhưng chiều nay em có báo cáo gấp cho chị Lan. Xong việc em sẽ xem anh còn cần gì nhé.\"",
+     "effects": {
+      "empathy": 3,
+      "professionalism": 8
+     },
+     "flags": {},
+     "feedback": "Từ chối khéo kèm lý do rõ ràng và lời đề nghị giúp sau là cách giữ quan hệ mà vẫn bảo vệ ưu tiên của mình.",
+     "next": "c4_intro"
+    },
+    {
+     "text": "\"Dạ được anh, để em làm.\"",
+     "effects": {
+      "empathy": 8,
+      "professionalism": -5
+     },
+     "flags": {
+      "overloaded": true
+     },
+     "feedback": "Giúp đồng nghiệp là tốt, nhưng nhận thêm việc khi mình đang có deadline có thể khiến bạn trễ việc chính.",
+     "next": "c4_intro"
+    },
+    {
+     "text": "\"Việc của anh sao anh không tự làm?\"",
+     "effects": {
+      "empathy": -12,
+      "professionalism": -5
+     },
+     "flags": {},
+     "feedback": "Từ chối là quyền của bạn, nhưng giọng điệu cộc và mang tính phán xét làm tổn thương quan hệ. Hãy nói về hoàn cảnh của mình thay vì chất vấn người khác.",
+     "next": "c4_intro"
+    }
+   ]
+  },
+  {
+   "id": "c4_intro",
+   "type": "line",
+   "scene": "pantry",
+   "time": "11:30",
+   "chars": {
+    "hung": "center",
+    "mai": "right"
+   },
+   "speaker": "hung",
+   "text": "Mà này, em để ý chưa? Bà Lan toàn giao việc mập mờ rồi đổ lỗi cho nhân viên. Em cẩn thận đấy.",
+   "mood": "worried",
+   "next": "c4",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c4",
+   "type": "choice",
+   "scene": "pantry",
+   "time": "11:30",
+   "chars": {
+    "hung": "center",
+    "mai": "right"
+   },
+   "prompt": "Anh Hùng bắt đầu nói xấu chị Lan, và Mai đang đứng nghe ở gần đó.",
+   "options": [
+    {
+     "text": "\"Em mới vào nên chưa đánh giá được ạ. Em nghĩ chỗ nào chưa rõ thì mình hỏi thẳng chị Lan.\"",
+     "effects": {
+      "trust": 5,
+      "professionalism": 8
+     },
+     "flags": {},
+     "feedback": "Không hùa theo, chuyển sang hướng giải quyết trực tiếp. Bạn giữ được uy tín và không gây thù.",
+     "next": "after_pantry"
+    },
+    {
+     "text": "\"Dạ đúng, em cũng thấy chị ấy hơi khó tính.\"",
+     "effects": {
+      "empathy": 5,
+      "trust": -5,
+      "professionalism": -10
+     },
+     "flags": {
+      "gossip": true
+     },
+     "feedback": "Hùa theo để được lòng đồng nghiệp là cái giá rất đắt: lời nói có thể đến tai người bị nhắc, và bạn bị coi là người thiếu chín chắn.",
+     "next": "after_pantry"
+    },
+    {
+     "text": "Chỉ cười trừ rồi cúi xuống ăn tiếp.",
+     "effects": {
+      "professionalism": -2
+     },
+     "flags": {},
+     "feedback": "Im lặng giúp bạn khỏi rắc rối, nhưng cười trừ có thể bị hiểu là đồng tình. Một câu chuyển chủ đề nhẹ nhàng sẽ rõ ràng hơn.",
+     "next": "after_pantry"
+    }
+   ]
+  },
+  {
+   "id": "after_pantry",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "overloaded": true
+      }
+     },
+     "to": "afternoon_slow"
+    }
+   ],
+   "default": "afternoon"
+  },
+  {
+   "id": "afternoon_slow",
+   "type": "line",
+   "scene": "office",
+   "time": "14:00",
+   "chars": {},
+   "speaker": null,
+   "text": "Làm bảng chấm công cho anh Hùng ngốn của Minh gần một tiếng. Đồng hồ chỉ 14 giờ, hạn nộp còn ba tiếng.",
+   "mood": "neutral",
+   "next": "problem",
+   "effects": {
+    "professionalism": -3
+   },
+   "flags": {
+    "time_short": true
+   }
+  },
+  {
+   "id": "afternoon",
+   "type": "line",
+   "scene": "office",
+   "time": "14:00",
+   "chars": {},
+   "speaker": null,
+   "text": "Minh quay lại bàn làm việc, mở file số liệu chung và bắt đầu dựng biểu đồ.",
+   "mood": "neutral",
+   "next": "problem",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "problem",
+   "type": "line",
+   "scene": "office",
+   "time": "14:00",
+   "chars": {},
+   "speaker": null,
+   "text": "15 giờ. Minh phát hiện số liệu khu vực Miền Nam trong file chung bị thiếu 2 ngày. Đây là phần anh Hùng phụ trách nhập.",
+   "mood": "neutral",
+   "next": "c5",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c5",
+   "type": "choice",
+   "scene": "office",
+   "time": "14:00",
+   "chars": {},
+   "prompt": "Còn hai tiếng nữa là đến hạn. Minh xử lý thế nào?",
+   "options": [
+    {
+     "text": "Nhắn chị Lan: \"Chị ơi, file Miền Nam đang thiếu dữ liệu 2 ngày. Em đề xuất nhờ anh Hùng bổ sung, trong lúc đó em làm xong các khu vực còn lại. Chị thấy sao ạ?\"",
+     "effects": {
+      "trust": 12,
+      "professionalism": 10
+     },
+     "flags": {
+      "reported": true
+     },
+     "feedback": "Báo sớm, nêu sự việc khách quan và kèm đề xuất giải quyết là cách báo vấn đề tốt nhất: cấp trên có thông tin để quyết định kịp thời.",
+     "next": "cons"
+    },
+    {
+     "text": "Tự ước lượng 2 ngày còn thiếu theo xu hướng và không nói với ai.",
+     "effects": {
+      "professionalism": -15
+     },
+     "flags": {
+      "fudged": true
+     },
+     "feedback": "Tự điền số ước lượng mà không báo là che giấu rủi ro. Nếu bị phát hiện, hậu quả lớn hơn nhiều so với việc nói thẳng từ đầu.",
+     "next": "cons"
+    },
+    {
+     "text": "Nhắn vào nhóm chat chung: \"File của anh Hùng sai rồi, ai nhập mà ẩu vậy?\"",
+     "effects": {
+      "empathy": -15,
+      "professionalism": -12
+     },
+     "flags": {
+      "blamed": true
+     },
+     "feedback": "Đổ lỗi công khai không giải quyết vấn đề mà còn làm đồng nghiệp mất mặt. Hãy báo cho người phụ trách và cấp trên một cách riêng tư, tập trung vào cách khắc phục.",
+     "next": "cons"
+    }
+   ]
+  },
+  {
+   "id": "cons",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "gossip": true
+      }
+     },
+     "to": "cons_gossip"
+    }
+   ],
+   "default": "cons_rude"
+  },
+  {
+   "id": "cons_gossip",
+   "type": "line",
+   "scene": "office",
+   "time": "16:30",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Minh, chị muốn nói thẳng một chuyện. Chị nghe được là em có nhận xét về cách chị giao việc. Nếu em thấy chị chưa rõ chỗ nào thì cứ nói với chị, chị sẵn lòng nghe.",
+   "mood": "worried",
+   "next": "cons_rude",
+   "effects": {
+    "trust": -8
+   },
+   "flags": {}
+  },
+  {
+   "id": "cons_rude",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "rude": true,
+       "gossip": false
+      }
+     },
+     "to": "cons_rude_line"
+    }
+   ],
+   "default": "to_meeting"
+  },
+  {
+   "id": "cons_rude_line",
+   "type": "line",
+   "scene": "office",
+   "time": "16:30",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Từ sáng đến giờ em làm việc khá ổn, chị chỉ nhắc: chuyện nhìn điện thoại lúc chào hỏi, em nhớ giữ ý nhé.",
+   "mood": "neutral",
+   "next": "to_meeting",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "to_meeting",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": null,
+   "text": "16 giờ 45, phòng họp. Giám đốc Tuấn đã ngồi sẵn, chị Lan mở bản báo cáo của Minh lên màn hình.",
+   "mood": "neutral",
+   "next": "n29",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n29",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Số liệu khu vực Miền Nam tuần này thế nào? Anh cần con số chính xác.",
+   "mood": "neutral",
+   "next": "meeting_branch",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "meeting_branch",
+   "type": "branch",
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "fudged": true
+      }
+     },
+     "to": "end_fudge_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "blamed": true
+      }
+     },
+     "to": "end_blame_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "reported": true,
+       "clarified": true
+      },
+      "stats": {
+       "trust": [
+        ">=",
+        65
+       ]
+      }
+     },
+     "to": "end_great_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "reported": true
+      }
+     },
+     "to": "end_ok_1"
+    }
+   ],
+   "default": "end_ok_1"
+  },
+  {
+   "id": "end_fudge_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Con số này lệch 18% so với dữ liệu bên kinh doanh. Ai ước lượng ở đây?",
+   "mood": "angry",
+   "next": "n32",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n32",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Chị xin lỗi anh, chị sẽ kiểm tra lại ngay.",
+   "mood": "worried",
+   "next": "n33",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n33",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": null,
+   "text": "Minh cúi đầu. Nếu hôm qua nói thẳng về phần dữ liệu thiếu, mọi chuyện đã khác.",
+   "mood": "neutral",
+   "next": "end_d",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_d",
+   "type": "end",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "title": "Con số không thuộc về sự thật",
+   "grade": "D",
+   "summary": "Báo cáo chứa số ước lượng không được báo cáo trung thực. Lan phải xin lỗi giám đốc thay cho bạn và niềm tin vào bạn bị tổn hại nghiêm trọng."
+  },
+  {
+   "id": "end_blame_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Chị đã đọc tin nhắn trong nhóm chat. Lần sau có vấn đề về dữ liệu, em báo riêng cho người phụ trách hoặc cho chị nhé.",
+   "mood": "angry",
+   "next": "n36",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n36",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "hung",
+   "text": "...",
+   "mood": "angry",
+   "next": "n37",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n37",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Thôi, báo cáo cần bổ sung phần Miền Nam trước ngày mai.",
+   "mood": "neutral",
+   "next": "end_c",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_c",
+   "type": "end",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "title": "Chuyện đã làm to lên",
+   "grade": "C",
+   "summary": "Báo cáo hoàn thành nhưng bị trễ phần Miền Nam, quan hệ với anh Hùng căng thẳng và cả nhóm nhớ chuyện đổ lỗi trong nhóm chat."
+  },
+  {
+   "id": "end_great_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Báo cáo rõ ràng, phần giả định về dữ liệu Miền Nam ghi chú minh bạch. Cậu mới vào mà làm tốt đấy.",
+   "mood": "smile",
+   "next": "n40",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n40",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Em hỏi lại yêu cầu từ đầu và báo sớm khi có vấn đề, đó là điều chị mong đợi ở mọi thành viên.",
+   "mood": "smile",
+   "next": "end_a",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_a",
+   "type": "end",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "title": "Ngày đầu tỏa sáng",
+   "grade": "A",
+   "summary": "Bạn hỏi rõ yêu cầu, báo sớm vấn đề dữ liệu và giữ thái độ chuyên nghiệp. Chị Lan và giám đốc đều ghi nhận bạn."
+  },
+  {
+   "id": "end_ok_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Báo cáo tạm ổn. Phần Miền Nam cần cập nhật thêm khi có đủ dữ liệu.",
+   "mood": "neutral",
+   "next": "n43",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n43",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Em báo vấn đề kịp thời là điều tốt. Mai mốt mình làm việc trơn tru hơn nữa nhé.",
+   "mood": "smile",
+   "next": "end_b",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_b",
+   "type": "end",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "title": "Một ngày làm việc ổn",
+   "grade": "B",
+   "summary": "Bạn xử lý được tình huống chính nhưng vài lựa chọn giao tiếp trong ngày chưa tối ưu. Còn nhiều chỗ để cải thiện cho những ngày tiếp theo."
+  }
+ ]
+}

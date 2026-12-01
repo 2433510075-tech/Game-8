@@ -1,0 +1,337 @@
+{
+ "id": "xin_nghi_phep",
+ "title": "Xin nghỉ phép đúng cách",
+ "summary": "Tình huống thêm mới để demo: Minh cần nghỉ hai ngày về quê dự đám cưới khi dự án sắp nộp bản beta.",
+ "player": "Minh",
+ "stats": {
+  "empathy": "Đồng cảm",
+  "professionalism": "Chuyên nghiệp",
+  "trust": "Tin tưởng"
+ },
+ "stat_start": 50,
+ "characters": {
+  "lan": {
+   "name": "Chị Lan",
+   "role": "Trưởng nhóm",
+   "color": [
+    214,
+    102,
+    120
+   ]
+  },
+  "mai": {
+   "name": "Mai",
+   "role": "Đồng nghiệp",
+   "color": [
+    120,
+    180,
+    110
+   ]
+  }
+ },
+ "start": "start",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": null,
+   "text": "Thứ Tư, 9 giờ. Minh cần xin nghỉ thứ Năm và thứ Sáu tuần sau để về quê dự đám cưới em họ. Dự án nhóm nộp bản beta vào thứ Hai ngay sau đó.",
+   "mood": "neutral",
+   "next": "c1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c1",
+   "type": "choice",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "prompt": "Minh xin nghỉ phép với chị Lan như thế nào?",
+   "options": [
+    {
+     "text": "\"Chị Lan, em xin nghỉ thứ Năm và thứ Sáu tuần sau để dự đám cưới em họ. Em sẽ làm xong phần của em và bàn giao cho Mai trước thứ Tư. Chị thấy có ổn không ạ?\"",
+     "effects": {
+      "empathy": 3,
+      "professionalism": 10,
+      "trust": 8
+     },
+     "flags": {
+      "asked_early": true
+     },
+     "feedback": "Xin sớm, nêu lý do ngắn gọn và đề xuất phương án bàn giao giúp quản lý chủ động sắp xếp.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Em xin nghỉ hai ngày nhé chị.\" (không nêu lý do, không nói gì về phần việc)",
+     "effects": {
+      "professionalism": -4,
+      "trust": -2
+     },
+     "flags": {
+      "vague": true
+     },
+     "feedback": "Xin nghỉ mà thiếu lý do và kế hoạch bàn giao khiến quản lý phải hỏi lại và khó sắp xếp.",
+     "next": "r1"
+    },
+    {
+     "text": "Chiều thứ Tư tuần sau mới nhắn: \"Mai em nghỉ nhé chị, em đặt vé rồi.\"",
+     "effects": {
+      "empathy": -3,
+      "professionalism": -12,
+      "trust": -8
+     },
+     "flags": {
+      "last_minute": true
+     },
+     "feedback": "Báo sát giờ và đặt vé trước khi hỏi là đặt quản lý vào thế đã rồi, rất dễ mất thiện cảm.",
+     "next": "r1"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "type": "branch",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "asked_early": true
+      }
+     },
+     "to": "r1_good"
+    },
+    {
+     "if": {
+      "flags": {
+       "last_minute": true
+      }
+     },
+     "to": "r1_bad"
+    }
+   ],
+   "default": "r1_vague"
+  },
+  {
+   "id": "r1_good",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Được em. Em ghi rõ việc bàn giao cho Mai giúp chị nhé.",
+   "mood": "smile",
+   "next": "mai_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_vague",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Hai ngày nào em? Và dự án beta thì sao?",
+   "mood": "worried",
+   "next": "mai_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_bad",
+   "type": "line",
+   "scene": "office",
+   "time": "09:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Em báo muộn quá. Chị chưa kịp sắp xếp người thay.",
+   "mood": "angry",
+   "next": "mai_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "mai_scene",
+   "type": "line",
+   "scene": "pantry",
+   "time": "10:30",
+   "chars": {
+    "mai": "center"
+   },
+   "speaker": "mai",
+   "text": "Minh nghỉ hai ngày hả? Phần của cậu mình nhận thế nào đây?",
+   "mood": "worried",
+   "next": "c2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c2",
+   "type": "choice",
+   "scene": "pantry",
+   "time": "10:30",
+   "chars": {
+    "mai": "center"
+   },
+   "prompt": "Mai hỏi về việc bàn giao. Minh trả lời sao?",
+   "options": [
+    {
+     "text": "\"Mình sẽ để tài liệu hướng dẫn và trạng thái từng việc trong thư mục chung, rồi gặp cậu 15 phút trước thứ Năm để giải thích.\"",
+     "effects": {
+      "empathy": 4,
+      "professionalism": 10,
+      "trust": 6
+     },
+     "flags": {
+      "handover": true
+     },
+     "feedback": "Bàn giao có tài liệu và có buổi trao đổi ngắn giúp đồng nghiệp không bị bỏ lại với đống việc mơ hồ.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Cậu cứ xem trong máy mình, chắc cậu hiểu thôi.\"",
+     "effects": {
+      "empathy": -6,
+      "professionalism": -8,
+      "trust": -4
+     },
+     "flags": {
+      "no_handover": true
+     },
+     "feedback": "Bàn giao qua loa khiến đồng nghiệp mất thời gian đoán ý và dễ sai sót.",
+     "next": "ending_branch"
+    }
+   ]
+  },
+  {
+   "id": "ending_branch",
+   "type": "branch",
+   "scene": "pantry",
+   "time": "10:30",
+   "chars": {
+    "mai": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "asked_early": true,
+       "handover": true
+      }
+     },
+     "to": "end_a_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "last_minute": true,
+       "no_handover": true
+      }
+     },
+     "to": "end_c_1"
+    }
+   ],
+   "default": "end_b_1"
+  },
+  {
+   "id": "end_a_1",
+   "type": "line",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Cảm ơn em đã sắp xếp chu đáo. Chúc em có chuyến về quê vui.",
+   "mood": "smile",
+   "next": "end_a",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_a",
+   "type": "end",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "title": "Nghỉ phép thong thả",
+   "grade": "A",
+   "summary": "Bạn xin nghỉ sớm, rõ ràng và bàn giao có tài liệu. Nhóm vận hành trơn tru và bạn được chúc đi về vui vẻ."
+  },
+  {
+   "id": "end_b_1",
+   "type": "line",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Chị duyệt, nhưng lần sau em xin sớm và bàn giao rõ hơn nhé.",
+   "mood": "neutral",
+   "next": "end_b",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_b",
+   "type": "end",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "title": "Được nghỉ, còn lấn cấn",
+   "grade": "B",
+   "summary": "Bạn vẫn được nghỉ nhưng có chỗ thiếu sót ở việc báo trước hoặc bàn giao nên nhóm phải xoay xở."
+  },
+  {
+   "id": "end_c_1",
+   "type": "line",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Em đi thì đi, nhưng chị buộc phải nhờ Mai gánh thêm và dời một mốc công việc.",
+   "mood": "angry",
+   "next": "end_c",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_c",
+   "type": "end",
+   "scene": "office",
+   "time": "17:00",
+   "chars": {
+    "lan": "center"
+   },
+   "title": "Để lại một mớ bòng bong",
+   "grade": "C",
+   "summary": "Báo sát giờ và bàn giao qua loa khiến nhóm bị động, đồng nghiệp phải gánh việc thay bạn."
+  }
+ ]
+}

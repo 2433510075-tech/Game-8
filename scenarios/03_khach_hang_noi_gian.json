@@ -1,0 +1,638 @@
+{
+ "id": "khach_hang_noi_gian",
+ "title": "Khách hàng nổi giận",
+ "summary": "Cuộc gọi của một khách doanh nghiệp đang rất tức giận vì giao hàng trễ. Xoa dịu, đưa phương án thật và báo cáo trung thực với quản lý.",
+ "player": "Minh",
+ "stats": {
+  "empathy": "Đồng cảm",
+  "professionalism": "Chuyên nghiệp",
+  "trust": "Tin tưởng"
+ },
+ "stat_start": 50,
+ "characters": {
+  "lan": {
+   "name": "Chị Lan",
+   "role": "Quản lý Chăm sóc khách hàng",
+   "color": [
+    214,
+    102,
+    120
+   ]
+  },
+  "khach": {
+   "name": "Ông Bảo",
+   "role": "Giám đốc mua hàng, An Phát",
+   "color": [
+    176,
+    120,
+    80
+   ]
+  }
+ },
+ "start": "start",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": null,
+   "text": "Thứ Năm, 10 giờ 20. Minh làm chăm sóc khách hàng doanh nghiệp tại công ty. Điện thoại bàn đổ chuông: ông Bảo, giám đốc mua hàng công ty An Phát, khách quen lâu năm.",
+   "mood": "neutral",
+   "next": "n1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n1",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Cậu giải thích xem! Đơn 200 bộ hẹn thứ Hai, hôm nay thứ Năm vẫn chưa thấy đâu. Tôi phải hoãn lễ khai trương rồi, các cậu làm ăn kiểu gì vậy?",
+   "mood": "angry",
+   "next": "c1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c1",
+   "type": "choice",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "prompt": "Ông Bảo đang rất tức giận qua điện thoại. Minh mở lời thế nào?",
+   "options": [
+    {
+     "text": "\"Em xin lỗi vì sự bất tiện này, anh Bảo. Em hiểu việc phải hoãn khai trương ảnh hưởng nhiều đến anh. Anh cho em vài phút kiểm tra đơn hàng ngay để báo anh chính xác nhé?\"",
+     "effects": {
+      "empathy": 10,
+      "professionalism": 6,
+      "trust": 4
+     },
+     "flags": {
+      "calmed": true
+     },
+     "feedback": "Xin lỗi, gọi đúng tên điều khách đang lo (việc hoãn khai trương) rồi chuyển ngay sang hành động giúp khách hạ nhiệt và thấy được tôn trọng.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ đơn của anh bị kẹt bên vận chuyển chứ không phải lỗi bên em ạ.\"",
+     "effects": {
+      "empathy": -10,
+      "professionalism": -8,
+      "trust": -4
+     },
+     "flags": {
+      "deflected": true
+     },
+     "feedback": "Đổ cho bên thứ ba lúc khách đang bức xúc nghe như chối trách nhiệm. Khách chỉ quan tâm khi nào mình nhận được hàng.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ em rất tiếc ạ. Anh vui lòng bình tĩnh, theo quy định công ty thì...\"",
+     "effects": {
+      "empathy": -6,
+      "professionalism": -3,
+      "trust": -3
+     },
+     "flags": {
+      "scripted": true
+     },
+     "feedback": "Câu trả lời theo kịch bản và lời khuyên bình tĩnh khiến khách thấy bị gạt đi. Hãy ghi nhận cảm xúc của họ bằng lời của chính bạn.",
+     "next": "r1"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "type": "branch",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "calmed": true
+      }
+     },
+     "to": "r1_calm"
+    },
+    {
+     "if": {
+      "flags": {
+       "deflected": true
+      }
+     },
+     "to": "r1_def"
+    }
+   ],
+   "default": "r1_script"
+  },
+  {
+   "id": "r1_calm",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Ừ... cậu kiểm tra nhanh đi. Tôi cần biết chính xác ngày giao.",
+   "mood": "neutral",
+   "next": "sys",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_def",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Tôi không cần biết lỗi ở ai! Tôi cần hàng!",
+   "mood": "angry",
+   "next": "sys",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_script",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Đừng đọc quy định cho tôi! Tôi hỏi bao giờ có hàng!",
+   "mood": "angry",
+   "next": "sys",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "sys",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": null,
+   "text": "Minh mở hệ thống. Đơn của An Phát đang nằm ở kho trung chuyển. Sớm nhất 14 giờ chiều mai kho giao được 120 bộ, 80 bộ còn lại phải chờ nhập thêm, khoảng thứ Hai tuần sau.",
+   "mood": "neutral",
+   "next": "c2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c2",
+   "type": "choice",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "prompt": "Minh phải báo tình hình cho ông Bảo. Minh nói thế nào?",
+   "options": [
+    {
+     "text": "\"Em báo thật với anh: 14 giờ chiều mai giao được 120 bộ, 80 bộ còn lại khoảng thứ Hai. Em đề xuất giao 120 bộ trước để anh kịp khai trương, và xin quản lý giảm phí vận chuyển. Anh thấy ổn không ạ?\"",
+     "effects": {
+      "empathy": 4,
+      "professionalism": 10,
+      "trust": 10
+     },
+     "flags": {
+      "honest_plan": true
+     },
+     "feedback": "Nói thật tình hình, đưa phương án cụ thể và để khách chọn giúp bạn lấy lại quyền chủ động và xây niềm tin dài hạn.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Em hứa sáng mai đủ 200 bộ có mặt tại chỗ anh, anh yên tâm!\"",
+     "effects": {
+      "empathy": 2,
+      "professionalism": -12,
+      "trust": 4
+     },
+     "flags": {
+      "overpromised": true
+     },
+     "feedback": "Lời hứa vượt khả năng làm khách yên tâm lúc đầu, nhưng nếu không giữ được thì niềm tin mất nhiều hơn so với việc nói thật ngay từ đầu.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Việc giao hàng em không quyết được. Anh gọi trực tiếp bộ phận kho giúp em nhé.\"",
+     "effects": {
+      "empathy": -8,
+      "professionalism": -10,
+      "trust": -6
+     },
+     "flags": {
+      "passed": true
+     },
+     "feedback": "Đẩy khách sang bộ phận khác mà không hỗ trợ khiến họ phải gọi nhiều nơi. Hãy giữ vai người điều phối và theo dõi giúp khách.",
+     "next": "r2"
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "type": "branch",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "honest_plan": true
+      }
+     },
+     "to": "r2_honest"
+    },
+    {
+     "if": {
+      "flags": {
+       "overpromised": true
+      }
+     },
+     "to": "r2_over"
+    }
+   ],
+   "default": "r2_pass"
+  },
+  {
+   "id": "r2_honest",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Giao 120 bộ trước thì còn kịp. Nhưng 80 bộ còn lại phải đúng hẹn thứ Hai nhé.",
+   "mood": "neutral",
+   "next": "lan_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r2_over",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Được, cậu hứa nhé. Mai không có hàng thì đừng trách tôi.",
+   "mood": "worried",
+   "next": "lan_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r2_pass",
+   "type": "line",
+   "scene": "office",
+   "time": "10:20",
+   "chars": {
+    "khach": "center"
+   },
+   "speaker": "khach",
+   "text": "Gì? Giờ cậu bắt tôi tự đi tìm à? Cho tôi nói chuyện với quản lý của cậu!",
+   "mood": "angry",
+   "next": "lan_scene",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "lan_scene",
+   "type": "line",
+   "scene": "office",
+   "time": "11:00",
+   "chars": {
+    "lan": "center"
+   },
+   "speaker": "lan",
+   "text": "Minh, chị thấy cuộc gọi lúc nãy khá căng, khách còn gọi cả vào số của chị. Có chuyện gì vậy em?",
+   "mood": "worried",
+   "next": "c3",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c3",
+   "type": "choice",
+   "scene": "office",
+   "time": "11:00",
+   "chars": {
+    "lan": "center"
+   },
+   "prompt": "Chị Lan hỏi về cuộc gọi. Minh báo cáo thế nào?",
+   "options": [
+    {
+     "text": "\"Em báo chị toàn bộ: lý do khách bức xúc, những gì em đã nói với khách và chỗ em chưa chắc. Em xin chị duyệt hỗ trợ, và em sẽ cập nhật tiến độ cho khách mỗi sáng.\"",
+     "effects": {
+      "empathy": 2,
+      "professionalism": 10,
+      "trust": 8
+     },
+     "flags": {
+      "reported": true
+     },
+     "feedback": "Báo đầy đủ, kể cả điều mình chưa chắc, kèm đề xuất hỗ trợ giúp quản lý có thông tin để quyết định và giúp bạn được bảo vệ khi có biến.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Dạ không có gì nghiêm trọng đâu chị, em xử lý được ạ.\"",
+     "effects": {
+      "professionalism": -10,
+      "trust": -8
+     },
+     "flags": {
+      "hid": true
+     },
+     "feedback": "Giấu vấn đề khiến quản lý bị động khi khách tìm tới; nếu sự việc lộ ra từ phía khách, bạn mất cả niềm tin lẫn cơ hội được hỗ trợ.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Tại kho giao chậm, em đã nói với khách vậy. Chị nhắc kho giúp em.\"",
+     "effects": {
+      "empathy": -6,
+      "professionalism": -8,
+      "trust": -4
+     },
+     "flags": {
+      "blamed_wh": true
+     },
+     "feedback": "Đổ lỗi cho bộ phận khác khi báo cáo không giải quyết được vấn đề. Hãy nêu dữ kiện, điều bạn đã làm và đề xuất cách khắc phục.",
+     "next": "ending_branch"
+    }
+   ]
+  },
+  {
+   "id": "ending_branch",
+   "type": "branch",
+   "scene": "office",
+   "time": "11:00",
+   "chars": {
+    "lan": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "overpromised": true,
+       "hid": true
+      }
+     },
+     "to": "end_d_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "passed": true,
+       "hid": true
+      }
+     },
+     "to": "end_d_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "overpromised": true
+      }
+     },
+     "to": "end_c_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "passed": true
+      }
+     },
+     "to": "end_c_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "honest_plan": true,
+       "reported": true
+      },
+      "stats": {
+       "trust": [
+        ">=",
+        64
+       ],
+       "professionalism": [
+        ">=",
+        64
+       ]
+      }
+     },
+     "to": "end_a_1"
+    }
+   ],
+   "default": "end_b_1"
+  },
+  {
+   "id": "end_a_1",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "khach",
+   "text": "Hàng về đúng giờ rồi. Cậu báo tiến độ mỗi sáng như vậy tôi yên tâm. Đợt sau An Phát vẫn ký với các cậu.",
+   "mood": "smile",
+   "next": "n17",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n17",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "lan",
+   "text": "Em xử lý rất tốt. Quan trọng là em nói thật với khách và báo chị sớm.",
+   "mood": "smile",
+   "next": "end_a",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_a",
+   "type": "end",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "title": "Khách hàng ở lại",
+   "grade": "A",
+   "summary": "Bạn xin lỗi đúng chỗ, nói thật tình hình, đưa phương án cụ thể và báo cáo trung thực với quản lý. Khách ở lại và còn tin tưởng hơn trước."
+  },
+  {
+   "id": "end_b_1",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "khach",
+   "text": "120 bộ đã về. Mong 80 bộ còn lại không trễ nữa.",
+   "mood": "neutral",
+   "next": "n20",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n20",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "lan",
+   "text": "Tạm ổn. Lần sau em báo chị sớm hơn và nói rõ phương án ngay từ đầu nhé.",
+   "mood": "neutral",
+   "next": "end_b",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_b",
+   "type": "end",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "title": "Qua cơn bão",
+   "grade": "B",
+   "summary": "Tình huống được xử lý ở mức chấp nhận được, nhưng vài bước giao tiếp còn thiếu sót nên khách vẫn còn dè dặt."
+  },
+  {
+   "id": "end_c_1",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "lan",
+   "text": "Khách vừa gọi lên giám đốc phàn nàn, chị phải ngồi giải thích. Mình cần rút kinh nghiệm.",
+   "mood": "worried",
+   "next": "n23",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n23",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": null,
+   "text": "Khách giữ hợp đồng, nhưng yêu cầu từ nay người khác phụ trách đơn của họ.",
+   "mood": "neutral",
+   "next": "end_c",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_c",
+   "type": "end",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "title": "Khách phàn nàn lên cấp trên",
+   "grade": "C",
+   "summary": "Cách báo phương án khiến khách mất niềm tin. Khách giữ hợp đồng nhưng đã phàn nàn lên cấp trên và yêu cầu người phụ trách khác."
+  },
+  {
+   "id": "end_d_1",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": "lan",
+   "text": "Khách An Phát vừa gửi thư chấm dứt hợp tác. Chị chỉ biết chuyện qua thư của họ, vì em không báo gì cả.",
+   "mood": "angry",
+   "next": "n26",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n26",
+   "type": "line",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "speaker": null,
+   "text": "Minh nhìn thông báo trên màn hình. Nếu nói thật từ đầu, mọi chuyện đã khác.",
+   "mood": "neutral",
+   "next": "end_d",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_d",
+   "type": "end",
+   "scene": "office",
+   "time": "Sáng hôm sau",
+   "chars": {
+    "khach": "center",
+    "lan": "right"
+   },
+   "title": "Mất khách",
+   "grade": "D",
+   "summary": "Giấu thông tin kết hợp với lời hứa suông hoặc đẩy việc khiến khách mất niềm tin hoàn toàn. Công ty mất một khách hàng lâu năm."
+  }
+ ]
+}

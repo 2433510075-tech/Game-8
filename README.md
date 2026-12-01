@@ -1,0 +1,53 @@
+# Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả (Nhóm 10 - Game 8, Task 1-5)
+
+Visual novel Pygame rèn kỹ năng giao tiếp công sở. 4 tuyến tình huống, mỗi tuyến có đủ kết cục A-D.
+
+## Chạy
+    pip install pygame-ce
+    python main.py                      # chơi trên máy
+    python tests/test_engine.py         # test (không cần pygame)
+    python tools/check_scenarios.py     # kiểm tra mọi kịch bản (cú pháp, node chết, mọi đường đi)
+
+Phím: Click/Space tiếp tục | 1-4 chọn | F5 lưu ô 1 | F9 tải ô 1 | Esc về menu | R chơi lại.
+Tiến độ tự lưu (auto). Máy: thư mục saves/. Web: localStorage.
+
+## Cấu trúc
+    game/scenario.py   nạp kịch bản JSON
+    game/validator.py  kiểm tra kịch bản + phát hiện node chết + mô phỏng mọi đường đi
+    game/engine.py     engine hội thoại phân nhánh (đồ thị node-choice), lưu/tải trạng thái
+    game/save_api.py   API lưu tiến độ (file / localStorage / memory)
+    game/analysis.py   điểm empathy/professionalism/trust, nhận xét sau màn
+    game/radar.py      hình học biểu đồ radar
+    game/library.py    thư viện tình huống (có sẵn + người dùng thêm)
+    game/app.py, ui.py giao diện pygame
+    scenarios/*.json   4 tuyến; scenarios/user/ = tuyến người dùng thêm
+    tools/author/      mã nguồn viết tuyến (builder.py, route2-4.py, demo.py) -> xuất JSON
+    web/               trang quản trị admin.html + validator.js
+    tools/build_web.py đóng gói pygbag -> dist/
+
+## Theo từng task
+1. Khung game: scene Pygame (nền, nhân vật, hộp thoại), API lưu tiến độ, pygbag. Demo: chạy một chương từ đầu đến cuối.
+2. 4 tuyến JSON (nút thoại, hệ quả, điểm) + validator. Demo: mỗi tuyến đạt đủ A-D (`tools/check_scenarios.py`).
+3. Engine đồ thị node-choice, nạp kịch bản, lưu/tải, phát hiện node chết (node mồ côi, ngõ cụt, vòng lặp, tham chiếu hỏng). Demo: lưu giữa chừng (F5) rồi tiếp tục (F9 / Tiếp tục).
+4. 3 chỉ số theo từng lựa chọn, màn tổng kết có radar + nhận xét. Demo: `docs/demo_cach_choi_tot_A.png` và `docs/demo_cach_choi_te_D.png` (xuất bằng `tools/render_summary.py`).
+5. Thư viện tình huống, trang quản trị, deploy web. Demo: thêm tình huống mới rồi chơi ngay (bên dưới).
+
+## Thêm tình huống mới
+Web: mở `admin.html` -> dán/tải JSON -> Kiểm tra -> Thêm vào thư viện -> mở game, tình huống xuất hiện ở "Chọn tình huống".
+Máy: `python tools/add_scenario.py file.json` (hoặc chép vào scenarios/user/). Mẫu: scenarios/examples/demo_them_moi.json.
+
+## Deploy web (URL truy cập online)
+**URL bản chạy:** `https://<tai-khoan-github>.github.io/<ten-repo>/`  <- điền sau khi deploy xong
+(Quản trị: `.../admin.html`)
+
+Cách 1 - GitHub Pages (có sẵn workflow `.github/workflows/deploy.yml`):
+1. Tạo repo GitHub, đẩy toàn bộ thư mục game8 lên nhánh `main`.
+2. Repo -> Settings -> Pages -> Source: chọn **GitHub Actions**.
+3. Tab Actions: workflow "Deploy web" tự chạy (kiểm tra kịch bản + test -> build pygbag -> deploy). Xong sẽ hiện URL.
+4. Mở URL, đợi tải (lần đầu ~vài chục giây), bấm vào canvas để chơi. Dán URL vào dòng "URL bản chạy" ở trên.
+
+Cách 2 - build tay rồi đưa dist/ lên Netlify/Cloudflare Pages/Vercel:
+    pip install pygame-ce pygbag
+    python tools/build_web.py           # tạo dist/ (index.html = game, admin.html = quản trị)
+    python -m http.server -d dist 8000  # chạy thử
+Kéo thả thư mục `dist/` vào Netlify Drop (hoặc đặt Publish directory = dist).

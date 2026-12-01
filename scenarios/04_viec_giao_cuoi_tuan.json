@@ -1,0 +1,594 @@
+{
+ "id": "viec_giao_cuoi_tuan",
+ "title": "Sếp giao việc lúc cuối tuần",
+ "summary": "Năm giờ chiều thứ Sáu, sếp giao một việc gấp trong khi Minh có kế hoạch gia đình. Giữ ranh giới, tránh thị phi và nhận trách nhiệm khi sai sót.",
+ "player": "Minh",
+ "stats": {
+  "empathy": "Đồng cảm",
+  "professionalism": "Chuyên nghiệp",
+  "trust": "Tin tưởng"
+ },
+ "stat_start": 50,
+ "characters": {
+  "phong": {
+   "name": "Anh Phong",
+   "role": "Trưởng phòng Kinh doanh",
+   "color": [
+    130,
+    110,
+    160
+   ]
+  },
+  "mai": {
+   "name": "Mai",
+   "role": "Đồng nghiệp cùng phòng",
+   "color": [
+    120,
+    180,
+    110
+   ]
+  }
+ },
+ "start": "start",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "line",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Thứ Sáu, 17 giờ 20. Minh đang thu dọn đồ vì tối nay cả nhà hẹn ăn mừng sinh nhật mẹ. Anh Phong, trưởng phòng, bước đến bàn.",
+   "mood": "neutral",
+   "next": "n1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n1",
+   "type": "line",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Minh, khách vừa đổi lịch họp sang sáng thứ Hai. Em làm giúp anh bản đề xuất 15 slide, gửi anh trước 8 giờ sáng thứ Hai nhé.",
+   "mood": "neutral",
+   "next": "c1",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c1",
+   "type": "choice",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "prompt": "Việc được giao vào giờ chót, trong khi Minh có kế hoạch gia đình. Minh trả lời thế nào?",
+   "options": [
+    {
+     "text": "\"Dạ anh, tối nay và Chủ nhật em có việc gia đình. Em xin gửi anh bản khung các phần chính trước 21 giờ Chủ nhật để anh góp ý, bản hoàn chỉnh trước 8 giờ sáng thứ Hai. Anh thấy ổn không ạ?\"",
+     "effects": {
+      "empathy": 4,
+      "professionalism": 10,
+      "trust": 8
+     },
+     "flags": {
+      "negotiated": true
+     },
+     "feedback": "Nêu giới hạn của mình rõ ràng nhưng vẫn đưa phương án khả thi giúp bạn giữ ranh giới mà vẫn chứng tỏ tinh thần trách nhiệm.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ vâng ạ, em làm.\" (cố cười, nhắn huỷ bữa tối gia đình)",
+     "effects": {
+      "empathy": -3,
+      "professionalism": -3,
+      "trust": 4
+     },
+     "flags": {
+      "overloaded": true
+     },
+     "feedback": "Nhận việc mà không nói giới hạn có thể giữ được thiện cảm trước mắt, nhưng bạn dễ kiệt sức, chất lượng giảm và sếp không biết lịch thực tế của bạn.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Anh giao việc lúc năm giờ chiều thứ Sáu thì em chịu, cuối tuần là thời gian của em.\"",
+     "effects": {
+      "empathy": -8,
+      "professionalism": -12,
+      "trust": -8
+     },
+     "flags": {
+      "refused_rude": true
+     },
+     "feedback": "Bảo vệ thời gian cá nhân là chính đáng, nhưng từ chối cộc lốc và không đưa phương án khiến sếp thấy bạn thiếu hợp tác. Hãy nêu giới hạn kèm một lựa chọn khả thi.",
+     "next": "r1"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "type": "branch",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "negotiated": true
+      }
+     },
+     "to": "r1_neg"
+    },
+    {
+     "if": {
+      "flags": {
+       "overloaded": true
+      }
+     },
+     "to": "r1_over"
+    }
+   ],
+   "default": "r1_rude"
+  },
+  {
+   "id": "r1_neg",
+   "type": "line",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Ừ, vậy hợp lý. Khách họp 10 giờ. Em ưu tiên phần số liệu và lộ trình, phần giới thiệu để anh lo.",
+   "mood": "smile",
+   "next": "pantry",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_over",
+   "type": "line",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Tốt, cảm ơn em. Anh biết em làm được.",
+   "mood": "smile",
+   "next": "pantry",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "r1_rude",
+   "type": "line",
+   "scene": "office",
+   "time": "17:20",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Em nói vậy thì anh nhờ người khác. Nhưng anh sẽ nhớ chuyện này.",
+   "mood": "angry",
+   "next": "pantry",
+   "effects": {
+    "trust": -4
+   },
+   "flags": {
+    "boss_cold": true
+   }
+  },
+  {
+   "id": "pantry",
+   "type": "line",
+   "scene": "pantry",
+   "time": "17:45",
+   "chars": {
+    "mai": "center"
+   },
+   "speaker": null,
+   "text": "Ở pantry, Mai đang rót nước, vẻ mặt cũng bực bội.",
+   "mood": "neutral",
+   "next": "n8",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n8",
+   "type": "line",
+   "scene": "pantry",
+   "time": "17:45",
+   "chars": {
+    "mai": "center"
+   },
+   "speaker": "mai",
+   "text": "Cậu thấy chưa, anh Phong lúc nào cũng giao việc vào giờ chót. Hay mình nhắn vào nhóm chat chung than một câu cho đỡ tức?",
+   "mood": "worried",
+   "next": "c2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c2",
+   "type": "choice",
+   "scene": "pantry",
+   "time": "17:45",
+   "chars": {
+    "mai": "center"
+   },
+   "prompt": "Mai rủ Minh than phiền về sếp trong nhóm chat chung. Minh nghĩ sao?",
+   "options": [
+    {
+     "text": "\"Mình hiểu cậu bực. Nhưng nhóm chat có cả anh Phong, mình nghĩ nên góp ý với anh ấy trực tiếp về cách giao việc thì hơn.\"",
+     "effects": {
+      "empathy": 6,
+      "professionalism": 8,
+      "trust": 4
+     },
+     "flags": {
+      "no_gossip": true
+     },
+     "feedback": "Ghi nhận cảm xúc của đồng nghiệp rồi hướng sang cách góp ý trực tiếp và đúng chỗ giúp bạn vừa ấm áp vừa chuyên nghiệp.",
+     "next": "monday"
+    },
+    {
+     "text": "\"Ừ nhắn đi, mình cũng chán lắm. Anh Phong toàn vắt kiệt nhân viên.\"",
+     "effects": {
+      "empathy": 3,
+      "professionalism": -10,
+      "trust": -6
+     },
+     "flags": {
+      "gossip": true
+     },
+     "feedback": "Than phiền trong nhóm chat chung, nhất là nơi sếp có thể thấy hoặc tin nhắn bị chụp lại, dễ thành rắc rối lớn. Hãy giải tỏa cảm xúc riêng tư và hướng vào giải pháp.",
+     "next": "monday"
+    },
+    {
+     "text": "\"Mình không muốn dính vào chuyện này.\" (xách túi rời đi ngay)",
+     "effects": {
+      "empathy": -6,
+      "professionalism": 2
+     },
+     "flags": {
+      "distant": true
+     },
+     "feedback": "Giữ khoảng cách với chuyện thị phi là khôn ngoan, nhưng bỏ đi đột ngột khiến đồng nghiệp thấy bạn lạnh nhạt. Một câu mình hiểu cậu bực sẽ ấm hơn.",
+     "next": "monday"
+    }
+   ]
+  },
+  {
+   "id": "monday",
+   "type": "line",
+   "scene": "office",
+   "time": "07:40",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Thứ Hai, 7 giờ 40. Minh gửi bản đề xuất đúng hạn. Ngay trước giờ gặp khách, anh Phong gọi Minh lại.",
+   "mood": "neutral",
+   "next": "n11",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n11",
+   "type": "line",
+   "scene": "office",
+   "time": "07:40",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Slide 9 thiếu nguồn số liệu, khách sẽ hỏi ngay. Có chuyện gì vậy?",
+   "mood": "worried",
+   "next": "c3",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "c3",
+   "type": "choice",
+   "scene": "office",
+   "time": "07:40",
+   "chars": {
+    "phong": "center"
+   },
+   "prompt": "Anh Phong chỉ ra slide 9 thiếu nguồn số liệu ngay trước giờ gặp khách. Minh phản hồi thế nào?",
+   "options": [
+    {
+     "text": "\"Em xin lỗi anh, em sót phần nguồn. Em bổ sung từ báo cáo quý trong 15 phút và nhắn anh ngay khi xong ạ.\"",
+     "effects": {
+      "empathy": 2,
+      "professionalism": 10,
+      "trust": 8
+     },
+     "flags": {
+      "owned": true
+     },
+     "feedback": "Nhận phần lỗi của mình, nêu cách khắc phục và thời hạn cụ thể giúp sếp yên tâm và giữ được uy tín.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Tại anh giao gấp nên em không kịp kiểm tra ạ.\"",
+     "effects": {
+      "empathy": -6,
+      "professionalism": -10,
+      "trust": -6
+     },
+     "flags": {
+      "excuse": true
+     },
+     "feedback": "Giải thích hoàn cảnh là cần thiết, nhưng dùng nó để đổ lỗi cho người giao việc nghe như chối trách nhiệm. Hãy nhận phần của mình rồi nêu cách khắc phục.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "Lặng lẽ sửa slide rồi gửi lại, không nói gì.",
+     "effects": {
+      "professionalism": -4,
+      "trust": -2
+     },
+     "flags": {
+      "silent_fix": true
+     },
+     "feedback": "Tự sửa xong là tốt, nhưng không báo khiến sếp không biết vấn đề đã được xử lý. Một câu em đã bổ sung nguồn giúp sếp yên tâm.",
+     "next": "ending_branch"
+    }
+   ]
+  },
+  {
+   "id": "ending_branch",
+   "type": "branch",
+   "scene": "office",
+   "time": "07:40",
+   "chars": {
+    "phong": "center"
+   },
+   "rules": [
+    {
+     "if": {
+      "flags": {
+       "refused_rude": true,
+       "excuse": true
+      }
+     },
+     "to": "end_d_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "refused_rude": true,
+       "gossip": true
+      }
+     },
+     "to": "end_d_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "refused_rude": true
+      }
+     },
+     "to": "end_c_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "gossip": true
+      }
+     },
+     "to": "end_c_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "excuse": true
+      }
+     },
+     "to": "end_c_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "negotiated": true,
+       "owned": true
+      },
+      "stats": {
+       "trust": [
+        ">=",
+        62
+       ],
+       "professionalism": [
+        ">=",
+        68
+       ]
+      }
+     },
+     "to": "end_a_1"
+    }
+   ],
+   "default": "end_b_1"
+  },
+  {
+   "id": "end_a_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Khách rất hài lòng với bản đề xuất. Em biết chỗ nào nên nói thẳng, và biết nhận phần của mình. Anh thích điều đó.",
+   "mood": "smile",
+   "next": "n15",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n15",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Minh thở nhẹ: bữa tối sinh nhật mẹ vẫn trọn vẹn, bản đề xuất vẫn đúng hạn.",
+   "mood": "neutral",
+   "next": "end_a",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_a",
+   "type": "end",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "title": "Ranh giới rõ ràng, việc vẫn xong",
+   "grade": "A",
+   "summary": "Bạn nêu giới hạn rõ ràng kèm phương án khả thi, tránh thị phi và nhận trách nhiệm khi sai sót. Sếp tôn trọng ranh giới của bạn và ghi nhận bạn."
+  },
+  {
+   "id": "end_b_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Khách ổn rồi. Lần sau em nhớ kiểm tra kỹ trước khi gửi nhé.",
+   "mood": "neutral",
+   "next": "n18",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n18",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Việc đã xong, nhưng Minh biết vài chỗ trong cách nói chuyện với sếp và đồng nghiệp có thể tốt hơn.",
+   "mood": "neutral",
+   "next": "end_b",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_b",
+   "type": "end",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "title": "Làm xong, nhưng còn đáng tiếc",
+   "grade": "B",
+   "summary": "Công việc hoàn thành và không có xung đột lớn, nhưng vài lựa chọn chưa tối ưu: nhận việc khi chưa trao đổi, hoặc xử lý sai sót chưa trọn vẹn."
+  },
+  {
+   "id": "end_c_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Anh cần em chủ động hơn: nói rõ giới hạn từ đầu và báo sớm khi có vấn đề. Đừng để mọi chuyện dồn vào phút chót.",
+   "mood": "worried",
+   "next": "n21",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n21",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Minh rời phòng họp, mệt mỏi, cảm giác mình đã tự làm khó chính mình.",
+   "mood": "neutral",
+   "next": "end_c",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_c",
+   "type": "end",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "title": "Mệt mỏi và mất điểm",
+   "grade": "C",
+   "summary": "Một lựa chọn quan trọng (từ chối thô lỗ, than phiền sau lưng hoặc đổ lỗi) khiến quan hệ với sếp bị ảnh hưởng, dù công việc vẫn được hoàn thành."
+  },
+  {
+   "id": "end_d_1",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": "phong",
+   "text": "Anh thất vọng về cách em làm việc tuần này. Từ nay những đầu việc quan trọng anh sẽ giao cho người khác.",
+   "mood": "angry",
+   "next": "n24",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "n24",
+   "type": "line",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "speaker": null,
+   "text": "Minh cúi đầu. Một câu trả lời cộc lốc đầu tuần đã kéo theo cả chuỗi hệ quả.",
+   "mood": "neutral",
+   "next": "end_d",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_d",
+   "type": "end",
+   "scene": "meeting",
+   "time": "09:55",
+   "chars": {
+    "phong": "center"
+   },
+   "title": "Mất thiện cảm của sếp",
+   "grade": "D",
+   "summary": "Từ chối thô lỗ cộng với thiếu trách nhiệm hoặc than phiền sau lưng khiến sếp mất niềm tin. Bạn bị loại khỏi những đầu việc quan trọng."
+  }
+ ]
+}

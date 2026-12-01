@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị tình huống</title>
+<style>
+  :root { --bg:#14172a; --panel:#1d2140; --line:#3a4170; --ink:#eef0fa; --mute:#a3a9c8; --acc:#ffc454; --ok:#6ed68c; --bad:#f06c6c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 0 0 10px; color: var(--acc); }
+  p.sub { margin: 0 0 20px; color: var(--mute); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 18px; }
+  textarea { width:100%; min-height: 300px; resize: vertical; background:#0f1226; color:var(--ink); border:1px solid var(--line);
+             border-radius:10px; padding:12px; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; align-items:center; }
+  button, a.btn { background:#2b3262; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:9px 14px; font:inherit; cursor:pointer; text-decoration:none; }
+  button:hover, a.btn:hover { border-color: var(--acc); }
+  button.primary { background: var(--acc); color:#1b1d2e; border-color: var(--acc); font-weight:600; }
+  input[type=file] { color: var(--mute); }
+  #report { white-space: pre-wrap; margin-top: 12px; font-size: 14px; }
+  .err { color: var(--bad); } .warn { color: var(--acc); } .good { color: var(--ok); } .mute { color: var(--mute); }
+  table { width:100%; border-collapse: collapse; } td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; font-size: 14px; }
+  .tag { font-size: 12px; border:1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quản trị tình huống</h1>
+  <p class="sub">Dán hoặc tải kịch bản JSON, kiểm tra, rồi thêm vào thư viện. Tình huống mới xuất hiện ngay trong game ở cùng trình duyệt này.</p>
+
+  <section>
+    <h2>1. Nhập và kiểm tra kịch bản</h2>
+    <textarea id="src" spellcheck="false" placeholder='{"id": "ten_khong_dau", "title": "...", "start": "start", "characters": {...}, "nodes": [...]}'></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".json,application/json">
+      <button id="sample">Nạp kịch bản mẫu</button>
+      <button id="check" class="primary">Kiểm tra</button>
+      <button id="add">Thêm vào thư viện</button>
+      <button id="download">Tải file .json</button>
+    </div>
+    <div id="report" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>2. Thư viện của bạn (trong trình duyệt này)</h2>
+    <table id="lib"><thead><tr><th>Tình huống</th><th>Kết cục</th><th></th></tr></thead><tbody></tbody></table>
+    <p id="empty" class="mute">Chưa có tình huống nào được thêm.</p>
+    <div class="row"><a class="btn primary" href="index.html">Mở game để chơi ngay</a></div>
+    <p class="mute" style="margin-bottom:0">Chơi trên máy tính (không phải web)? Bấm "Tải file .json" rồi chép vào thư mục <code>scenarios/user/</code>, hoặc chạy <code>python tools/add_scenario.py file.json</code>.</p>
+  </section>
+</main>
+
+<script src="validator.js"></script>
+<script src="bundled_ids.js" onerror="void 0"></script>
+<script>
+(function () {
+  var PREFIX = "game8vn.scn.";
+  var BUNDLED = window.GAME8_BUNDLED_IDS || [];
+  var $ = function (id) { return document.getElementById(id); };
+  var ID_RE = /^[a-z0-9_]{2,60}$/;
+
+  var SAMPLE = {
+    id: "xin_gap_sep", title: "Xin gặp sếp", summary: "Mẫu ngắn: xin một buổi trao đổi với trưởng phòng.",
+    player: "Minh", stat_start: 50,
+    stats: { empathy: "Đồng cảm", professionalism: "Chuyên nghiệp", trust: "Tin tưởng" },
+    characters: { phong: { name: "Anh Phong", role: "Trưởng phòng", color: [130, 110, 160] } },
+    start: "start",
+    nodes: [
+      { id: "start", type: "line", scene: "office", time: "09:00", chars: { phong: "center" }, speaker: "phong",
+        text: "Minh, em cần gặp anh à? Anh có mười phút.", mood: "neutral", next: "c1", effects: {}, flags: {} },
+      { id: "c1", type: "choice", scene: "office", time: "09:00", chars: { phong: "center" },
+        prompt: "Minh mở lời thế nào?", options: [
+          { text: "\"Em muốn trao đổi về lộ trình công việc quý này. Em đã chuẩn bị ba điểm cần anh góp ý ạ.\"",
+            effects: { professionalism: 10, trust: 6 }, flags: { prepared: true },
+            feedback: "Nêu mục đích và chuẩn bị trước giúp cuộc gặp ngắn gọn, hiệu quả.", next: "b1" },
+          { text: "\"Dạ... không có gì quan trọng lắm ạ.\"",
+            effects: { professionalism: -6, trust: -3 }, flags: {},
+            feedback: "Mở lời mơ hồ làm lãng phí cơ hội hiếm hoi được gặp sếp.", next: "b1" } ] },
+      { id: "b1", type: "branch", rules: [ { if: { flags: { prepared: true } }, to: "end_a" } ], default: "end_b" },
+      { id: "end_a", type: "end", scene: "office", time: "09:10", chars: { phong: "center" }, title: "Cuộc gặp hiệu quả", grade: "A",
+        summary: "Bạn chuẩn bị kỹ và nói rõ điều cần, anh Phong ghi nhận sự chủ động." },
+      { id: "end_b", type: "end", scene: "office", time: "09:10", chars: { phong: "center" }, title: "Cơ hội trôi qua", grade: "B",
+        summary: "Cuộc gặp kết thúc nhanh mà bạn chưa nói được điều mình cần." }
+    ]
+  };
+
+  function render(rep) {
+    var out = [];
+    rep.errors.forEach(function (e) { out.push('<div class="err">LỖI: ' + esc(e) + '</div>'); });
+    rep.warnings.forEach(function (w) { out.push('<div class="warn">CẢNH BÁO: ' + esc(w) + '</div>'); });
+    if (rep.info.grades) {
+      out.push('<div class="mute">Kết cục đạt được: ' + Object.keys(rep.info.grades).sort().map(function (g) {
+        return g + "=" + rep.info.grades[g] + " đường"; }).join(", ") + "</div>");
+    }
+    if (rep.ok) out.unshift('<div class="good">Kịch bản hợp lệ.</div>');
+    $("report").innerHTML = out.join("");
+  }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+
+  function parse() {
+    try { return { data: JSON.parse($("src").value) }; }
+    catch (e) { return { rep: { ok: false, errors: ["Không đọc được JSON: " + e.message], warnings: [], info: {} } }; }
+  }
+  function run() {
+    var p = parse();
+    if (p.rep) { render(p.rep); return null; }
+    var rep = window.Game8Validator.validate(p.data);
+    render(rep);
+    return rep.ok ? p.data : null;
+  }
+  function store() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+  function userIds() {
+    var ls = store(), ids = [];
+    if (!ls) return ids;
+    for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k.indexOf(PREFIX) === 0) ids.push(k.slice(PREFIX.length)); }
+    return ids.sort();
+  }
+  function list() {
+    var tb = document.querySelector("#lib tbody"), ls = store(), ids = userIds();
+    tb.innerHTML = "";
+    $("empty").style.display = ids.length ? "none" : "";
+    ids.forEach(function (id) {
+      var d; try { d = JSON.parse(ls.getItem(PREFIX + id)); } catch (e) { d = {}; }
+      var rep = window.Game8Validator.validate(d), g = rep.info.grades ? Object.keys(rep.info.grades).sort().join(" ") : "-";
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td><b>" + esc(d.title || id) + '</b><br><span class="mute">' + esc(d.summary || "") + "</span></td><td>" + esc(g) +
+        '</td><td><button data-edit="' + esc(id) + '">Sửa</button> <button data-del="' + esc(id) + '">Xóa</button></td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  $("sample").onclick = function () { $("src").value = JSON.stringify(SAMPLE, null, 1); render({ ok: true, errors: [], warnings: [], info: {} }); $("report").innerHTML = ""; };
+  $("check").onclick = run;
+  $("file").onchange = function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { $("src").value = String(r.result); run(); };
+    r.readAsText(f, "utf-8");
+  };
+  $("add").onclick = function () {
+    var data = run(); if (!data) return;
+    if (!ID_RE.test(data.id)) { $("report").innerHTML += '<div class="err">LỖI: "id" chỉ gồm chữ thường không dấu, số, gạch dưới (2-60 ký tự)</div>'; return; }
+    if (BUNDLED.indexOf(data.id) >= 0) { $("report").innerHTML += '<div class="err">LỖI: id "' + esc(data.id) + '" trùng với tình huống có sẵn của game</div>'; return; }
+    var ls = store();
+    if (!ls) { $("report").innerHTML += '<div class="err">LỖI: trình duyệt chặn lưu trữ cục bộ</div>'; return; }
+    if (ls.getItem(PREFIX + data.id) && !confirm('Đã có tình huống "' + data.id + '". Ghi đè?')) return;
+    ls.setItem(PREFIX + data.id, JSON.stringify(data));
+    $("report").innerHTML += '<div class="good">Đã thêm "' + esc(data.title) + '" vào thư viện. Mở game để chơi ngay.</div>';
+    list();
+  };
+  $("download").onclick = function () {
+    var data = run(); if (!data) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = data.id + ".json"; a.click();
+  };
+  document.querySelector("#lib tbody").onclick = function (ev) {
+    var id = ev.target.getAttribute("data-del"), ed = ev.target.getAttribute("data-edit"), ls = store();
+    if (id && confirm('Xóa tình huống "' + id + '"?')) { ls.removeItem(PREFIX + id); list(); }
+    if (ed) { $("src").value = JSON.stringify(JSON.parse(ls.getItem(PREFIX + ed)), null, 1); run(); window.scrollTo(0, 0); }
+  };
+  list();
+})();
+</script>
+</body>
+</html>
