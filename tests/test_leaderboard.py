@@ -35,7 +35,7 @@ def main():
         assert r.status_code == 201, r.text
         return {"Authorization": "Bearer " + r.json()["access_token"]}, r.json()["user"]["id"]
 
-    an, an_id = register("an")
+    an, an_id = register("anh")
     binh, _ = register("binh")
     chi, chi_id = register("chi")
 
@@ -57,7 +57,7 @@ def main():
     print("OK LB: điểm do server tính, hạng, lượt tệ không hạ điểm tốt nhất, bằng điểm xếp theo thời gian")
 
     lb = c.get("/api/leaderboard").json()
-    assert [i["username"] for i in lb["items"]] == ["binh", "an", "chi"], lb
+    assert [i["username"] for i in lb["items"]] == ["binh", "anh", "chi"], lb
     assert [i["rank"] for i in lb["items"]] == [1, 2, 3] and lb["items"][1]["runs"] == 2
     assert lb["items"][1]["score"] == 220 and lb["total_players"] == 3
     assert len(c.get("/api/leaderboard?limit=2").json()["items"]) == 2
@@ -86,7 +86,7 @@ def main():
         db.scalar(select(User).where(User.id == chi_id)).is_active = False
         db.commit()
     names = [i["username"] for i in c.get("/api/leaderboard").json()["items"]]
-    assert "chi" not in names and names == ["binh", "an"]
+    assert "chi" not in names and names == ["binh", "anh"]
     print("OK LB: tài khoản bị khóa không còn trên bảng")
 
 
