@@ -5,3 +5,5 @@ dist/
 saves/
 scenarios/user/
 .env
+*.db
+.venv/

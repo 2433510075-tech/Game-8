@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """Điểm vào FastAPI.  Chạy:  uvicorn server.main:app --reload --port 8001
 Tài liệu API tự sinh: /docs"""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
 from .config import get_settings
-from .routers import health, scenarios
+from .db import init_db
+from .routers import health, players, scenarios
 
 
 def create_app():
@@ -20,6 +23,16 @@ def create_app():
     )
     app.include_router(health.router, prefix="/api")
     app.include_router(scenarios.router, prefix="/api")
+    app.include_router(players.router, prefix="/api")
+
+    @app.exception_handler(OperationalError)
+    async def db_down(request: Request, exc: OperationalError):
+        return JSONResponse(status_code=503, content={"detail": "Không kết nối được database"})
+
+    try:
+        init_db()
+    except Exception as e:   # DB chưa sẵn sàng thì API vẫn lên; /api/health sẽ báo db=error
+        print("Không khởi tạo được DB:", type(e).__name__)
     return app
 
 

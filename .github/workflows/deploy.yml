@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pygame-ce pygbag fastapi httpx
+      - run: pip install pygame-ce pygbag fastapi httpx sqlalchemy
       - name: Kiểm tra kịch bản và test
         run: |
           python tools/check_scenarios.py
