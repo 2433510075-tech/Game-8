@@ -22,6 +22,7 @@ Tiến độ tự lưu (auto). Máy: thư mục saves/. Web: localStorage.
     game/app.py, ui.py giao diện pygame
     scenarios/*.json   4 tuyến; scenarios/user/ = tuyến người dùng thêm
     tools/author/      mã nguồn viết tuyến (builder.py, route2-4.py, demo.py) -> xuất JSON
+    server/            backend FastAPI (config, routers)
     web/               trang quản trị admin.html + validator.js
     tools/build_web.py đóng gói pygbag -> dist/
 
@@ -35,6 +36,13 @@ Tiến độ tự lưu (auto). Máy: thư mục saves/. Web: localStorage.
 ## Thêm tình huống mới
 Web: mở `admin.html` -> dán/tải JSON -> Kiểm tra -> Thêm vào thư viện -> mở game, tình huống xuất hiện ở "Chọn tình huống".
 Máy: `python tools/add_scenario.py file.json` (hoặc chép vào scenarios/user/). Mẫu: scenarios/examples/demo_them_moi.json.
+
+## Backend (FastAPI)
+    pip install -r server/requirements.txt
+    uvicorn server.main:app --reload --port 8001     # tài liệu API: http://localhost:8001/docs
+    python tests/test_server.py                      # cần thêm: pip install httpx
+Endpoint hiện có: `GET /api/health`, `GET /api/scenarios`, `GET /api/scenarios/{id}`. CORS cấu hình qua `ALLOWED_ORIGINS` (xem `.env.example`).
+Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: `https://<ten>.onrender.com`.
 
 ## Deploy web (URL truy cập online)
 **URL bản chạy:** `https://<tai-khoan-github>.github.io/<ten-repo>/`  <- điền sau khi deploy xong

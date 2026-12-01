@@ -15,11 +15,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pygame-ce pygbag
+      - run: pip install pygame-ce pygbag fastapi httpx
       - name: Kiểm tra kịch bản và test
         run: |
           python tools/check_scenarios.py
           python tests/test_engine.py
+          python tests/test_server.py
       - name: Đóng gói web
         run: python tools/build_web.py
       - uses: actions/upload-pages-artifact@v3

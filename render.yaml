@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: game8-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://2433510075-tech.github.io
