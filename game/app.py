@@ -1,102 +1,284 @@
 # -*- coding: utf-8 -*-
-"""Vòng lặp game: menu -> chơi -> phản hồi lựa chọn -> kết thúc. Tương thích pygbag (async)."""
+"""Vòng lặp game: menu -> thư viện -> chơi -> phản hồi -> tổng kết. Tương thích pygbag (async)."""
 import asyncio
 import sys
 
 import pygame
 
-from . import story, ui
-from .engine import StoryEngine
+from . import analysis, ui
+from .engine import StoryEngine, DeadNodeError
+from .library import Library
+from .cloud import CloudError, CloudSaveAPI
 from .save_api import SaveAPI
-from .ui import W, H, WHITE, ACCENT, MUTED, GOOD, BAD, PANEL
+from .ui import W, H, WHITE
 
 AUTO = "auto"
 SLOT1 = "slot1"
 GRADE_COLOR = {"A": (110, 214, 140), "B": (130, 190, 255), "C": (255, 196, 84), "D": (240, 108, 108)}
-STAT_SHORT = {"trust": "Tin tưởng", "team": "Đồng nghiệp", "pro": "Chuyên nghiệp"}
 
 
 class Game:
-    def __init__(self):
+    def __init__(self, library=None, api=None):
         pygame.init()
-        pygame.display.set_caption("Sao Mai Tech - Ngày đầu đi làm (Nhóm 10 - Game 8)")
+        pygame.display.set_caption("Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả")
         self.screen = pygame.display.set_mode((W, H))
         self.clock = pygame.time.Clock()
         self.fonts = ui.Fonts()
-        self.engine = StoryEngine()
-        self.api = SaveAPI()
+        self.library = library or Library()
+        self.api = api or CloudSaveAPI()
+        self.scn = None
+        self.engine = None
         self.state = "menu"
         self.t = 0.0
         self.shown = 0.0
         self.cur_id = None
         self.choice_buttons = []
         self.feedback = None
+        self.analysis = None
         self.toast = ""
         self.toast_t = 0.0
+        self.disp = {}          # điểm đang hiển thị (chạy mượt về điểm thật)
+        self.hud_d = {}         # {chỉ số: [chênh lệch, thời gian còn lại]} cho chip +/-
+        self._hud_engine = None
+        self._hud_last = {}
         self.running = True
         self.menu_buttons = []
+        self.lib_items = []
+        self.lib_buttons = []
+        self.pager = ui.Pager(4)
+        self._end_replay = ui.Button((150, 628, 300, 52), "Chơi lại  (R)")
+        self._end_menu = ui.Button((480, 628, 300, 52), "Về menu  (Esc)")
+        self.login = {"mode": "login", "user": "", "pw": "", "focus": 0, "msg": "", "busy": False, "go": False}
         self._build_menu()
 
     # ------------------------------------------------------------------ menu
     def _build_menu(self):
-        has_save = self.api.exists(AUTO)
-        items = [("new", "Bắt đầu mới  (N)")]
-        if has_save:
+        items = [("new", "Chọn tình huống  (N)")]
+        if self.api.exists(AUTO):
             items.append(("continue", "Tiếp tục  (C)"))
+        if hasattr(self.api, "client"):   # chỉ có khi dùng CloudSaveAPI
+            u = self.api.client.user
+            items.append(("account", "Đăng xuất - %s" % u["username"] if u else "Đăng nhập để lưu online"))
         if sys.platform != "emscripten":
             items.append(("quit", "Thoát"))
         self.menu_buttons = []
-        y = 360
+        y = 340
         for key, text in items:
-            b = ui.Button((W // 2 - 220, y, 440, 64), text)
+            b = ui.MenuButton((W // 2 - 220, y, 440, 64), text, key)
             b.key = key
             self.menu_buttons.append(b)
             y += 84
 
     def _menu_action(self, key):
         if key == "new":
-            self.start_new()
+            self.open_library()
         elif key == "continue":
             self.load(AUTO)
+        elif key == "account":
+            if self.api.client.logged_in:
+                self.api.client.logout()
+                self._toast("Đã đăng xuất. Tiến độ vẫn được lưu trên máy này")
+                self._build_menu()
+            else:
+                self.open_login()
         elif key == "quit":
             self.running = False
 
+    # ------------------------------------------------------------- đăng nhập
+    LOGIN_CARD = pygame.Rect(W // 2 - 270, 130, 540, 460)
+
+    def _login_rects(self):
+        c = self.LOGIN_CARD
+        return {
+            "user": pygame.Rect(c.x + 40, c.y + 112, 460, 50),
+            "pw": pygame.Rect(c.x + 40, c.y + 200, 460, 50),
+            "go": ui.Button((c.x + 40, c.y + 318, 460, 52), ""),
+            "switch": ui.Button((c.x + 40, c.y + 388, 220, 44), ""),
+            "guest": ui.Button((c.x + 280, c.y + 388, 220, 44), "Chơi khách"),
+        }
+
+    def open_login(self):
+        self.login.update(user="", pw="", focus=0, msg="", busy=False, go=False)
+        try:
+            pygame.key.start_text_input()
+        except Exception:
+            pass
+        self.state = "login"
+
+    def _login_switch(self):
+        lg = self.login
+        lg["mode"] = "register" if lg["mode"] == "login" else "login"
+        lg["msg"] = ""
+
+    def _login_submit(self):
+        lg = self.login
+        if lg["busy"]:
+            return
+        if not lg["user"].strip() or not lg["pw"]:
+            lg["msg"] = "Hãy nhập tên đăng nhập và mật khẩu"
+            return
+        lg["busy"], lg["go"], lg["msg"] = True, True, ""
+
+    def _login_run(self):
+        """Gọi server (chặn vài giây). Được gọi sau khi đã vẽ khung 'Đang kết nối' lên màn hình."""
+        lg = self.login
+        lg["go"] = False
+        try:
+            c = self.api.client
+            (c.login if lg["mode"] == "login" else c.register)(lg["user"].strip(), lg["pw"])
+        except CloudError as e:
+            lg["busy"], lg["msg"] = False, str(e)
+            return
+        pulled, _ = self.api.sync()
+        name = self.api.client.user["username"]
+        lg.update(busy=False, pw="", msg="")
+        self._to_menu()
+        self._toast("Xin chào %s%s" % (name, " - đã tải %d bản lưu" % pulled if pulled else ""))
+
+    def _handle_login(self, ev):
+        lg = self.login
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self._to_menu()
+            elif ev.key == pygame.K_TAB:
+                lg["focus"] = 1 - lg["focus"]
+            elif ev.key == pygame.K_RETURN or ev.key == pygame.K_KP_ENTER:
+                if lg["focus"] == 0 and lg["pw"] == "":
+                    lg["focus"] = 1
+                else:
+                    self._login_submit()
+            elif ev.key == pygame.K_BACKSPACE:
+                k = "user" if lg["focus"] == 0 else "pw"
+                lg[k] = lg[k][:-1]
+        elif ev.type == pygame.TEXTINPUT:
+            k = "user" if lg["focus"] == 0 else "pw"
+            if len(lg[k]) < (32 if k == "user" else 128):
+                lg[k] += ev.text.replace("\n", "").replace("\r", "")
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            r = self._login_rects()
+            if r["user"].collidepoint(ev.pos):
+                lg["focus"] = 0
+            elif r["pw"].collidepoint(ev.pos):
+                lg["focus"] = 1
+            elif r["go"].hit(ev.pos):
+                self._login_submit()
+            elif r["switch"].hit(ev.pos):
+                self._login_switch()
+            elif r["guest"].hit(ev.pos):
+                self._to_menu()
+
+    def draw_login(self):
+        lg, f, scr = self.login, self.fonts, self.screen
+        ui.draw_background(scr, "title")
+        c = self.LOGIN_CARD
+        ui.light_card(scr, tuple(c), 28)
+        reg = lg["mode"] == "register"
+        ui.draw_text(scr, f.h2, "Đăng ký tài khoản" if reg else "Đăng nhập", (c.centerx, c.y + 44), ui.DAY_INK, True)
+        ui.draw_text(scr, f.small, "Lưu tiến độ online, đổi máy vẫn chơi tiếp được",
+                     (c.centerx, c.y + 72), ui.DAY_MUTED, True)
+        rects = self._login_rects()
+        for key, label, val in (("user", "Tên đăng nhập", lg["user"]), ("pw", "Mật khẩu", "\u2022" * len(lg["pw"]))):
+            r = rects[key]
+            focus = (lg["focus"] == 0) == (key == "user")
+            ui.draw_text(scr, f.small, label, (r.x + 4, r.y - 22), ui.DAY_MUTED)
+            ui.rounded_panel(scr, tuple(r), ui.WHITE, 255, 12, border=ui.DAY_ORANGE if focus else ui.CARD_EDGE)
+            shown = val
+            while shown and f.button.size(shown)[0] > r.w - 28:
+                shown = shown[1:]
+            ui.draw_text(scr, f.button, shown, (r.x + 14, r.centery - f.button.get_height() // 2), ui.DAY_INK)
+            if focus and int(self.t * 2) % 2 == 0:
+                cx = r.x + 14 + f.button.size(shown)[0] + 2
+                pygame.draw.line(scr, ui.DAY_INK, (cx, r.y + 12), (cx, r.bottom - 12), 2)
+        if reg:
+            ui.draw_text(scr, f.small, "Tên 3-32 ký tự (chữ, số, _ . -), mật khẩu từ 8 ký tự",
+                         (c.x + 44, c.y + 262), ui.DAY_MUTED)
+        if lg["busy"]:
+            ui.draw_wrapped(scr, f.small, "Đang kết nối máy chủ... lần đầu có thể mất khoảng 50 giây nếu server đang ngủ.",
+                            (c.x + 44, c.y + 266, 452, 48), ui.DAY_TEAL, 2, max_lines=2)
+        elif lg["msg"]:
+            ui.draw_wrapped(scr, f.small, lg["msg"], (c.x + 44, c.y + 284, 452, 30), ui.BAD_INK, 2, max_lines=1)
+        rects["go"].text = "Tạo tài khoản" if reg else "Đăng nhập"
+        rects["switch"].text = "Đã có tài khoản" if reg else "Tạo tài khoản mới"
+        mp = pygame.mouse.get_pos()
+        for k in ("go", "switch", "guest"):
+            rects[k].draw(scr, f, rects[k].hit(mp) and not lg["busy"])
+        ui.draw_key_hints(scr, f, [("Tab", "Đổi ô nhập"), ("Enter", "Gửi"), ("Esc", "Về menu")], H - 44)
+
+    # ------------------------------------------------------------- thư viện
+    def open_library(self):
+        self.lib_items = self.library.refresh()
+        self.pager.page = 0
+        self._build_library()
+        self.state = "library"
+
+    def _build_library(self):
+        self.lib_buttons = []
+        y = 150
+        for it in self.pager.slice(self.lib_items):
+            b = ui.Button((140, y, 1000, 104), it["title"], str(len(self.lib_buttons) + 1))
+            b.item = it
+            self.lib_buttons.append(b)
+            y += 122
+
+    def _lib_page(self, d):
+        self.pager.page += d
+        self._build_library()
+
     # ------------------------------------------------------------- điều khiển
-    def start_new(self):
-        self.engine.new_game()
+    def start_scenario(self, sid):
+        scn = self.library.get(sid)
+        if not scn:
+            self._toast("Không tìm thấy tình huống")
+            return
+        self.scn = scn
+        self.engine = StoryEngine(scn)
         self.api.delete(AUTO)
+        self.cur_id = None
         self._after_move()
-        self.state = "play"
+        if not self.engine.is_end:
+            self.state = "play"
 
     def load(self, slot):
         data = self.api.load(slot)
         if not data:
             self._toast("Chưa có dữ liệu lưu")
             return
+        scn = self.library.get(data.get("scenario_id", "")) if isinstance(data, dict) else None
+        if not scn:
+            self._toast("Tình huống của bản lưu không còn trong thư viện")
+            return
         try:
-            self.engine.restore(data)
-        except (ValueError, KeyError, AssertionError):
+            eng = StoryEngine(scn)
+            eng.restore(data)
+        except (ValueError, KeyError, TypeError, DeadNodeError):
             self._toast("Dữ liệu lưu bị lỗi")
             return
+        self.scn, self.engine = scn, eng
         self.cur_id = None
-        self.state = "end" if self.engine.is_end else "play"
+        self._after_move(save=False)
+        self.state = "end" if eng.is_end else "play"
         self._toast("Đã tải tiến độ")
 
     def _toast(self, msg):
         self.toast, self.toast_t = msg, 2.2
 
     def _autosave(self):
+        if self.engine is None:
+            return
         if self.engine.is_end:
             self.api.delete(AUTO)
         else:
             self.api.save(AUTO, self.engine.snapshot())
 
-    def _after_move(self):
-        self._autosave()
+    def _after_move(self, save=True):
+        if save:
+            self._autosave()
         self.shown = 0.0
         self.choice_buttons = []
         if self.engine.is_end:
             self.state = "end"
+            self.analysis = analysis.analyze(self.engine.stats, self.scn["stats"], self.engine.history,
+                                             (self.scn.get("analysis") or {}).get("comments"))
 
     def _click_or_key_advance(self):
         n = self.engine.node
@@ -125,11 +307,15 @@ class Game:
                 self.api.save(SLOT1, self.engine.snapshot())
                 self._toast("Đã lưu vào ô 1 (F5)")
                 return
-            if ev.key == pygame.K_F9:
+            if ev.key == pygame.K_F9 and self.state in ("menu", "library", "play", "feedback"):
                 self.load(SLOT1)
                 return
         if self.state == "menu":
             self._handle_menu(ev)
+        elif self.state == "library":
+            self._handle_library(ev)
+        elif self.state == "login":
+            self._handle_login(ev)
         elif self.state == "play":
             self._handle_play(ev)
         elif self.state == "feedback":
@@ -138,6 +324,10 @@ class Game:
                 self.state = "play"
         elif self.state == "end":
             self._handle_end(ev)
+
+    def _to_menu(self):
+        self._build_menu()
+        self.state = "menu"
 
     def _handle_menu(self, ev):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -151,12 +341,29 @@ class Game:
             elif ev.key == pygame.K_c and any(b.key == "continue" for b in self.menu_buttons):
                 self._menu_action("continue")
 
+    def _handle_library(self, ev):
+        if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            for b in self.lib_buttons:
+                if b.hit(ev.pos):
+                    self.start_scenario(b.item["id"])
+                    return
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self._to_menu()
+            elif ev.key == pygame.K_RIGHT:
+                self._lib_page(1)
+            elif ev.key == pygame.K_LEFT:
+                self._lib_page(-1)
+            else:
+                k = ev.key - pygame.K_1
+                if 0 <= k < len(self.lib_buttons):
+                    self.start_scenario(self.lib_buttons[k].item["id"])
+
     def _handle_play(self, ev):
         n = self.engine.node
         if ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
             self._autosave()
-            self._build_menu()
-            self.state = "menu"
+            self._to_menu()
             return
         if n["type"] == "line":
             if (ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1) or \
@@ -176,18 +383,14 @@ class Game:
     def _handle_end(self, ev):
         if ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_r:
-                self.start_new()
-                self.state = "play"
+                self.start_scenario(self.scn["id"])
             elif ev.key == pygame.K_ESCAPE:
-                self._build_menu()
-                self.state = "menu"
+                self._to_menu()
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if self._end_replay.hit(ev.pos):
-                self.start_new()
-                self.state = "play"
+                self.start_scenario(self.scn["id"])
             elif self._end_menu.hit(ev.pos):
-                self._build_menu()
-                self.state = "menu"
+                self._to_menu()
 
     # ------------------------------------------------------------------ vẽ
     def _speaker(self, n):
@@ -195,37 +398,97 @@ class Game:
         if sp is None:
             return None, (80, 90, 130)
         if sp == "minh":
-            return story.PLAYER_NAME, (96, 112, 176)
-        c = story.CHARACTERS[sp]
+            return self.scn["player"], (96, 112, 176)
+        c = self.scn["characters"][sp]
         return c["name"], c["color"]
 
     def _draw_scene(self, n):
         ui.draw_background(self.screen, n["scene"])
         speaker = n.get("speaker")
         for cid, pos in n["chars"].items():
-            c = story.CHARACTERS[cid]
+            c = self.scn["characters"][cid]
             active = (cid == speaker)
             mood = n.get("mood", "neutral") if active else "neutral"
-            ui.draw_character(self.screen, c["color"], c["name"][0], pos, mood, active, self.t)
+            ui.draw_character(self.screen, c["color"], c["name"].split()[-1][0],
+                              pos, mood, active, self.t)
+
+    def _update_hud(self, dt):
+        """Cho số điểm trên HUD chạy mượt và hiện chip +/- sau mỗi lựa chọn."""
+        eng = self.engine
+        if eng is None:
+            return
+        if eng is not self._hud_engine:
+            self._hud_engine = eng
+            self.disp = {k: float(v) for k, v in eng.stats.items()}
+            self._hud_last = dict(eng.stats)
+            self.hud_d = {}
+            return
+        for k, v in eng.stats.items():
+            d = v - self._hud_last.get(k, v)
+            if d:
+                old = self.hud_d.get(k)
+                self.hud_d[k] = [d + (old[0] if old else 0), 2.4]
+            self._hud_last[k] = v
+        for k in list(self.hud_d):
+            self.hud_d[k][1] -= dt
+            if self.hud_d[k][1] <= 0:
+                del self.hud_d[k]
+        for k, v in eng.stats.items():
+            cur = self.disp.get(k, float(v))
+            cur += (v - cur) * min(1.0, dt * 8)
+            self.disp[k] = float(v) if abs(v - cur) < 0.5 else cur
 
     def _draw_hud(self, n):
-        ui.draw_stat_bars(self.screen, self.fonts, self.engine.stats, story.STATS)
-        ui.rounded_panel(self.screen, (W - 150, 12, 134, 44), PANEL, 190, 12)
-        ui.draw_text(self.screen, self.fonts.name, n["time"], (W - 83, 34), WHITE, center=True)
+        deltas = {k: v[0] for k, v in self.hud_d.items()}
+        ui.draw_stat_bars(self.screen, self.fonts, self.engine.stats, self.scn["stats"],
+                          self.disp, deltas)
+        ui.draw_info_chip(self.screen, self.fonts, n["time"], W - 130, 12, 40)
+        title = self.scn["title"]
+        tw = self.fonts.small.size(title)[0] + 58
+        ui.draw_info_chip(self.screen, self.fonts, title, W // 2 - tw // 2 + 60, 12, 40, dot=ui.DAY_ORANGE)
 
     def draw_menu(self):
         ui.draw_background(self.screen, "title")
-        ui.draw_text(self.screen, self.fonts.title, "Ngày đầu đi làm", (W // 2, 150), WHITE, True)
-        ui.draw_text(self.screen, self.fonts.h2, "Sao Mai Tech  -  Chương 1", (W // 2, 215), ACCENT, True)
+        ui.draw_text(self.screen, self.fonts.small, "VISUAL NOVEL  \u2022  SOFT SKILLS",
+                     (W // 2, 96), ui.DAY_TEAL, True)
+        ui.draw_text(self.screen, self.fonts.title, "Rèn Giao Tiếp Công Sở", (W // 2, 150), ui.DAY_INK, True)
+        ui.draw_text(self.screen, self.fonts.h2, "Với Nhánh Hậu Quả", (W // 2, 212), ui.DAY_ORANGE, True)
+        pygame.draw.line(self.screen, ui.DAY_INK, (W // 2 - 180, 252), (W // 2 + 180, 252), 2)
         ui.draw_text(self.screen, self.fonts.small,
-                     "Visual novel rèn kỹ năng giao tiếp công sở  |  Nhóm 10 - Game 8",
-                     (W // 2, 262), MUTED, True)
+                     "Nhóm 10 - Game 8",
+                     (W // 2, 282), ui.DAY_MUTED, True)
         mp = pygame.mouse.get_pos()
         for b in self.menu_buttons:
             b.draw(self.screen, self.fonts, b.hit(mp))
-        ui.draw_text(self.screen, self.fonts.small,
-                     "Click / Space: tiếp tục lời thoại   1-3: chọn   F5: lưu   F9: tải   Esc: menu",
-                     (W // 2, H - 40), MUTED, True)
+        ui.draw_key_hints(self.screen, self.fonts,
+                          [("Click / Space", "Tiếp tục lời thoại"), ("1-4", "Chọn"),
+                           ("F5", "Lưu"), ("F9", "Tải"), ("Esc", "Menu")], H - 44)
+
+    def draw_library(self):
+        ui.draw_background(self.screen, "title")
+        ui.draw_text(self.screen, self.fonts.h2, "Thư viện tình huống", (W // 2, 66), ui.DAY_INK, True)
+        half = self.fonts.h2.size("Thư viện tình huống")[0] // 2
+        ui.draw_star(self.screen, W // 2 - half - 36, 64, 13, ui.DAY_ORANGE)
+        ui.draw_star(self.screen, W // 2 - half - 62, 78, 7, ui.WHITE)
+        ui.draw_star(self.screen, W // 2 + half + 36, 64, 13, ui.DAY_TEAL)
+        ui.draw_star(self.screen, W // 2 + half + 62, 50, 7, ui.WHITE)
+        total = len(self.lib_items)
+        ui.pill_text(self.screen, self.fonts.small,
+                     "%d tình huống  |  trang %d/%d  |  ←/→ đổi trang  |  Esc: về menu" % (
+                         total, self.pager.page + 1, self.pager.pages(total)),
+                     W // 2, 112, ui.DAY_MUTED, alpha=175, h=34)
+        mp = pygame.mouse.get_pos()
+        for b in self.lib_buttons:
+            it = b.item
+            ui.draw_library_card(self.screen, self.fonts, tuple(b.rect), int(b.key_hint) - 1,
+                                 it["title"], it["summary"], "của bạn" if it["source"] == "user" else "",
+                                 b.hit(mp))
+        if not self.lib_buttons:
+            ui.draw_text(self.screen, self.fonts.body, "Chưa có tình huống hợp lệ nào.",
+                         (W // 2, 300), ui.DAY_MUTED, True)
+        ui.pill_text(self.screen, self.fonts.small,
+                     "Thêm tình huống mới: mở trang quản trị (admin.html)", W // 2, H - 38,
+                     ui.DAY_INK, alpha=205, h=36)
 
     def draw_play(self, dt):
         n = self.engine.node
@@ -234,19 +497,18 @@ class Game:
             self.shown = 0.0
             self.choice_buttons = []
         self._draw_scene(n)
-        self._draw_hud(n)
         if n["type"] == "line":
+            self._draw_hud(n)
             self.shown = min(len(n["text"]), self.shown + dt * 55)
             name, color = self._speaker(n)
             ui.draw_dialog(self.screen, self.fonts, name, color, n["text"], self.shown,
                            self.shown >= len(n["text"]), self.t)
         elif n["type"] == "choice":
+            ui.veil(self.screen, (24, 32, 70, 120))
+            self._draw_hud(n)
+            bottom = ui.draw_prompt_card(self.screen, self.fonts, n.get("prompt", ""), top=164)
             if not self.choice_buttons:
-                self.choice_buttons = ui.layout_choices(self.fonts, n["options"])
-            shade = pygame.Surface((W, H), pygame.SRCALPHA)
-            shade.fill((10, 12, 24, 150))
-            self.screen.blit(shade, (0, 0))
-            ui.draw_text(self.screen, self.fonts.h2, n["prompt"], (W // 2, 110), ACCENT, True)
+                self.choice_buttons = ui.layout_choices(self.fonts, n["options"], bottom + 18)
             mp = pygame.mouse.get_pos()
             for b in self.choice_buttons:
                 b.draw(self.screen, self.fonts, b.hit(mp))
@@ -254,76 +516,143 @@ class Game:
     def draw_feedback(self):
         n = self.engine.node
         self._draw_scene(n)
-        shade = pygame.Surface((W, H), pygame.SRCALPHA)
-        shade.fill((10, 12, 24, 190))
-        self.screen.blit(shade, (0, 0))
-        ui.rounded_panel(self.screen, (190, 150, 900, 380), PANEL, 245, 20, border=ACCENT)
-        ui.draw_text(self.screen, self.fonts.h2, "Phản hồi từ lựa chọn", (W // 2, 190), ACCENT, True)
-        y = ui.draw_wrapped(self.screen, self.fonts.body, self.feedback["feedback"],
-                            (230, 235, 820, 160), WHITE, 6)
-        x = 230
-        y = max(y + 14, 420)
-        for key, d in self.feedback["deltas"].items():
-            if d == 0:
-                continue
-            col = GOOD if d > 0 else BAD
-            label = "%s %+d" % (STAT_SHORT[key], d)
-            r = ui.draw_text(self.screen, self.fonts.name, label, (x, y), col)
-            x = r.right + 36
+        ui.veil(self.screen, (24, 32, 70, 140))
+        self._draw_hud(n)
+        f = self.fonts
+        cw = 920
+        x = (W - cw) // 2
+        inner = cw - 80
+        choice = ui.short(self.feedback.get("choice", ""), 150)
+        ch_h = (ui.text_height(f.small, choice, inner - 36, 2, 3) + 44) if choice else 0
+        fb_h = ui.text_height(f.body, self.feedback["feedback"], inner, 6, 6)
+        labels = self.scn["stats"]
+        strip_h = 56
+        h = 34 + (ch_h + 18 if choice else 0) + fb_h + 20 + strip_h + 16 + 26 + 14
+        y0 = max(160, (H - h) // 2 + 34)
+        ui.light_card(self.screen, (x, y0, cw, h), 26)
+        tag = "PHẢN HỒI TỪ LỰA CHỌN"
+        ui.chip(self.screen, f.small, tag, (x + 32, y0 - 15, f.small.size(tag)[0] + 40, 32), ui.DAY_TEAL, WHITE)
+        y = y0 + 34
+        if choice:
+            ui.rounded_panel(self.screen, (x + 40, y, inner, ch_h), ui.TINT, 255, 14)
+            pygame.draw.rect(self.screen, ui.DAY_TEAL, (x + 40, y + 10, 5, ch_h - 20), border_radius=3)
+            ui.draw_text(self.screen, f.small, "Bạn đã chọn", (x + 58, y + 8), ui.DAY_TEAL)
+            ui.draw_wrapped(self.screen, f.small, choice, (x + 58, y + 32, inner - 36, 80), ui.DAY_MUTED, 2,
+                            max_lines=3)
+            y += ch_h + 18
+        y = ui.draw_wrapped(self.screen, f.body, self.feedback["feedback"], (x + 40, y, inner, 200), ui.DAY_INK, 6,
+                            max_lines=6)
+        y += 20
+        ui.draw_delta_strip(self.screen, f, (x + 40, y, inner, strip_h), labels, self.feedback["deltas"])
         if int(self.t * 2) % 2 == 0:
-            ui.draw_text(self.screen, self.fonts.small, "Nhấn Space / Click để tiếp tục",
-                         (W // 2, 500), MUTED, True)
+            hint = "Nhấn Space / Click để tiếp tục"
+            ui.draw_text(self.screen, f.small, hint, (x + cw - 40 - f.small.size(hint)[0], y + strip_h + 16),
+                         ui.DAY_MUTED)
 
     def draw_end(self):
         n = self.engine.node
+        f = self.fonts
+        labels = self.scn["stats"]
+        stats = self.engine.stats
+        start = self.scn.get("stat_start", 50)
+        an = self.analysis
         ui.draw_background(self.screen, n["scene"])
-        shade = pygame.Surface((W, H), pygame.SRCALPHA)
-        shade.fill((10, 12, 24, 190))
-        self.screen.blit(shade, (0, 0))
-        ui.rounded_panel(self.screen, (110, 30, 1060, 660), PANEL, 248, 20, border=ACCENT)
-        ui.draw_text(self.screen, self.fonts.h2, n["title"], (150, 52), WHITE)
+        ui.veil(self.screen, (24, 32, 70, 170))
+        ui.light_card(self.screen, (40, 12, 1200, 696), 28)
+        # tiêu đề + tóm tắt bên trái; hạng + điểm trung bình bên phải (không còn gì đè lên nhau)
+        ui.draw_text(self.screen, f.small, "TỔNG KẾT  \u2022  " + self.scn["title"].upper(), (80, 34), ui.DAY_TEAL)
+        ui.draw_text(self.screen, f.h2, n["title"], (80, 58), ui.DAY_INK)
+        ui.draw_wrapped(self.screen, f.body, n.get("summary", ""), (80, 112, 900, 90), ui.DAY_INK, 4, max_lines=3)
         g = n["grade"]
-        pygame.draw.circle(self.screen, GRADE_COLOR[g], (1090, 84), 38)
-        ui.draw_text(self.screen, self.fonts.title, g, (1090, 84), PANEL, True)
-        y = ui.draw_wrapped(self.screen, self.fonts.body, n["summary"], (150, 108, 880, 120), MUTED, 5)
-        # chỉ số cuối
-        x = 150
-        y = max(y + 8, 200)
-        for key in story.STATS:
-            v = self.engine.stats[key]
-            col = GOOD if v >= 60 else ACCENT if v >= 35 else BAD
-            r = ui.draw_text(self.screen, self.fonts.name, "%s: %d" % (STAT_SHORT[key], v), (x, y), col)
-            x = r.right + 40
-        ui.draw_text(self.screen, self.fonts.name, "Bài học từ các lựa chọn của bạn", (150, y + 44), ACCENT)
-        yy = y + 84
-        for i, h in enumerate(self.engine.history, 1):
-            yy = ui.draw_wrapped(self.screen, self.fonts.small, "%d. %s" % (i, h["feedback"]),
-                                 (150, yy, 960, 60), WHITE, 3, max_lines=2) + 6
-        self._end_replay = ui.Button((150, 620, 300, 52), "Chơi lại  (R)")
-        self._end_menu = ui.Button((480, 620, 300, 52), "Về menu  (Esc)")
+        pygame.draw.circle(self.screen, WHITE, (1138, 84), 50)
+        pygame.draw.circle(self.screen, GRADE_COLOR[g], (1138, 84), 44)
+        ui.draw_text(self.screen, f.title, g, (1138, 82), ui.DAY_INK, True)
+        ui.draw_text(self.screen, f.small, "Điểm trung bình %d" % an["overall"], (1138, 150), ui.DAY_MUTED, True)
+        # ba thẻ chỉ số: điểm lớn, so với lúc bắt đầu, thanh có vạch mốc, nhận xét
+        keys = list(labels)
+        gap = 18
+        cw = (1120 - gap * (len(keys) - 1)) // len(keys)
+        cy, ch = 210, 250
+        for i, k in enumerate(keys):
+            x = 80 + i * (cw + gap)
+            col = ui.stat_color(k, i)
+            lv = an["levels"][k]
+            ui.rounded_panel(self.screen, (x, cy, cw, ch), ui.CARD, 255, 18, border=ui.CARD_EDGE)
+            pygame.draw.circle(self.screen, col, (x + 26, cy + 28), 8)
+            ui.draw_text(self.screen, f.name, labels[k], (x + 44, cy + 14), ui.DAY_INK)
+            lname = analysis.LEVEL_NAME[lv]
+            lw = f.small.size(lname)[0] + 28
+            fill, ink = {"high": (ui.OK_FILL, ui.OK_INK), "mid": (ui.MID_FILL, ui.MID_INK),
+                         "low": (ui.BAD_FILL, ui.BAD_INK)}[lv]
+            ui.chip(self.screen, f.small, lname, (x + cw - lw - 16, cy + 14, lw, 30), fill, ink)
+            # điểm lớn + chênh lệch so với lúc bắt đầu
+            big = f.title.render(str(stats[k]), True, ui.DAY_INK)
+            self.screen.blit(big, (x + 20, cy + 50))
+            d = stats[k] - start
+            dtxt = "%+d so với lúc đầu" % d if d else "Giữ nguyên so với lúc đầu"
+            dink = ui.OK_INK if d > 0 else ui.BAD_INK if d < 0 else ui.DAY_MUTED
+            ui.draw_text(self.screen, f.small, dtxt, (x + 20 + big.get_width() + 12,
+                                                      cy + 50 + big.get_height() - 36), dink)
+            ui.draw_progress(self.screen, (x + 20, cy + 124, cw - 40, 12), stats[k], col, start)
+            ui.draw_wrapped(self.screen, f.small, an["comments"][k], (x + 20, cy + 148, cw - 40, 98),
+                            ui.DAY_INK, 2, max_lines=4)
+        ui.draw_text(self.screen, f.small, "Vạch đen trên thanh = điểm lúc bắt đầu (%d)" % start,
+                     (80, cy + ch + 6), ui.DAY_MUTED)
+        # lựa chọn tốt nhất / cần xem lại: hiện đủ nội dung, không cắt ngang
+        notes = []
+        if an["best"]:
+            gain = "  ".join("%s %+d" % (labels[k], d) for k, d in an["best"]["deltas"].items() if d)
+            notes.append(("Lựa chọn tốt nhất", gain, an["best"]["choice"], ui.OK_FILL, ui.OK_INK))
+        if an["worst"] and an["worst"] is not an["best"]:
+            loss = "  ".join("%s %+d" % (labels[k], d) for k, d in an["worst"]["deltas"].items() if d)
+            notes.append(("Cần xem lại", loss, an["worst"]["choice"], ui.BAD_FILL, ui.BAD_INK))
+        if notes:
+            ny, nh = cy + ch + 34, 118
+            nw = (1120 - 18 * (len(notes) - 1)) // len(notes)
+            for i, (head, delta, choice, fill, ink) in enumerate(notes):
+                x = 80 + i * (nw + 18)
+                ui.rounded_panel(self.screen, (x, ny, nw, nh), fill, 255, 16)
+                ui.draw_text(self.screen, f.name, head, (x + 18, ny + 10), ink)
+                dw = f.small.size(delta)[0]
+                ui.draw_text(self.screen, f.small, delta, (x + nw - 18 - dw, ny + 14), ink)
+                ui.draw_wrapped(self.screen, f.small, ui.short(choice, 170), (x + 18, ny + 44, nw - 36, 66),
+                                ui.DAY_INK, 2, max_lines=3)
+        self._end_replay = ui.Button((80, 642, 300, 46), "Chơi lại  (R)")
+        self._end_menu = ui.Button((400, 642, 300, 46), "Về menu  (Esc)")
         mp = pygame.mouse.get_pos()
-        self._end_replay.draw(self.screen, self.fonts, self._end_replay.hit(mp))
-        self._end_menu.draw(self.screen, self.fonts, self._end_menu.hit(mp))
+        self._end_replay.draw(self.screen, f, self._end_replay.hit(mp))
+        self._end_menu.draw(self.screen, f, self._end_menu.hit(mp))
 
     # --------------------------------------------------------------- vòng lặp
+    def tick(self, dt):
+        """Một khung hình (tách riêng để test/xuất ảnh headless)."""
+        self.t += dt
+        for ev in pygame.event.get():
+            self.handle(ev)
+        self._update_hud(dt)
+        if self.state == "menu":
+            self.draw_menu()
+        elif self.state == "library":
+            self.draw_library()
+        elif self.state == "login":
+            self.draw_login()
+        elif self.state == "play":
+            self.draw_play(dt)
+        elif self.state == "feedback":
+            self.draw_feedback()
+        elif self.state == "end":
+            self.draw_end()
+        if self.toast_t > 0:
+            self.toast_t -= dt
+            tw = self.fonts.small.size(self.toast)[0] + 60
+            ui.light_card(self.screen, (W // 2 - tw // 2, H - 72, tw, 44), 22)
+            ui.draw_text(self.screen, self.fonts.small, self.toast, (W // 2, H - 50), ui.DAY_INK, True)
+        pygame.display.flip()
+        if self.state == "login" and self.login["go"]:
+            self._login_run()   # sau flip để người chơi thấy dòng "Đang kết nối" trước khi chờ server
+
     async def run(self):
         while self.running:
-            dt = self.clock.tick(60) / 1000.0
-            self.t += dt
-            for ev in pygame.event.get():
-                self.handle(ev)
-            if self.state == "menu":
-                self.draw_menu()
-            elif self.state == "play":
-                self.draw_play(dt)
-            elif self.state == "feedback":
-                self.draw_feedback()
-            elif self.state == "end":
-                self.draw_end()
-            if self.toast_t > 0:
-                self.toast_t -= dt
-                ui.rounded_panel(self.screen, (W // 2 - 170, H - 70, 340, 44), PANEL, 235, 12, border=ACCENT)
-                ui.draw_text(self.screen, self.fonts.small, self.toast, (W // 2, H - 48), WHITE, True)
-            pygame.display.flip()
+            self.tick(self.clock.tick(60) / 1000.0)
             await asyncio.sleep(0)   # bắt buộc để pygbag không treo trình duyệt
         pygame.quit()
