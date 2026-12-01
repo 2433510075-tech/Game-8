@@ -7,3 +7,5 @@ services:
     envVars:
       - key: ALLOWED_ORIGINS
         value: https://2433510075-tech.github.io
+      - key: DATABASE_URL
+        sync: false
