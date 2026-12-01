@@ -76,3 +76,10 @@ def get_current_user(cred: HTTPAuthorizationCredentials = Depends(_bearer),
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Tài khoản đã bị khóa")
     return user
+
+
+def require_admin(user: User = Depends(get_current_user)):
+    """Dùng cho mọi endpoint quản trị: chưa đăng nhập -> 401, không phải admin -> 403."""
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Chỉ quản trị viên mới được dùng chức năng này")
+    return user

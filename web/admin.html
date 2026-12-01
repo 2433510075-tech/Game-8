@@ -24,10 +24,28 @@
   table { width:100%; border-collapse: collapse; } td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align: top; }
   th { color: var(--mute); font-weight: 500; font-size: 14px; }
   .tag { font-size: 12px; border:1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--mute); }
+  [hidden] { display: none !important; }
+  #gate { max-width: 420px; margin: 12vh auto 0; padding: 0 16px; }
+  #gate input { width:100%; background:#0f1226; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; margin-bottom:10px; }
+  #gate label { display:block; color:var(--mute); font-size:14px; margin-bottom:4px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; color:var(--mute); font-size:14px; }
 </style>
 </head>
 <body>
-<main>
+<div id="gate" hidden>
+  <section>
+    <h2>Đăng nhập quản trị</h2>
+    <p class="mute" style="margin-top:0">Trang này chỉ dành cho tài khoản quản trị viên.</p>
+    <form id="loginForm">
+      <label for="u">Tên đăng nhập</label><input id="u" autocomplete="username" required>
+      <label for="p">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Đăng nhập</button>
+      <div id="gateMsg" class="err" style="margin-top:10px" aria-live="polite"></div>
+    </form>
+  </section>
+</div>
+<main id="app" hidden>
+  <div class="topbar"><span id="who"></span><button id="logout">Đăng xuất</button></div>
   <h1>Quản trị tình huống</h1>
   <p class="sub">Dán hoặc tải kịch bản JSON, kiểm tra, rồi thêm vào thư viện. Tình huống mới xuất hiện ngay trong game ở cùng trình duyệt này.</p>
 
@@ -53,6 +71,52 @@
   </section>
 </main>
 
+<script>
+/* Cổng đăng nhập: chỉ là lớp giao diện. Việc chặn thật nằm ở API (require_admin, trả 401/403). */
+(function () {
+  var API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? "http://localhost:8001/api" : "https://game8-api-rvvy.onrender.com/api";
+  var KEY = "game8vn.admin.token";
+  window.GAME8_API = API;
+  var $ = function (id) { return document.getElementById(id); };
+  function get() { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } }
+  function set(v) { try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) {} }
+  window.Game8Admin = { token: get, api: API };
+
+  function show(ok, name) {
+    $("gate").hidden = ok; $("app").hidden = !ok;
+    if (ok) $("who").textContent = "Đăng nhập: " + name + " (admin)";
+  }
+  function ping(token) {
+    return fetch(API + "/admin/ping", { headers: { Authorization: "Bearer " + token } }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; });
+    });
+  }
+  function msg(t) { $("gateMsg").textContent = t || ""; }
+
+  $("loginForm").onsubmit = function (ev) {
+    ev.preventDefault(); msg("Đang đăng nhập... (lần đầu server có thể mất ~50 giây để thức dậy)");
+    fetch(API + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("u").value.trim(), password: $("p").value }) })
+      .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+      .then(function (res) {
+        if (res.status !== 200) { msg(res.data.detail || "Đăng nhập thất bại"); return; }
+        return ping(res.data.access_token).then(function (pr) {
+          if (pr.status === 200) { set(res.data.access_token); $("p").value = ""; msg(""); show(true, pr.data.username); }
+          else msg(pr.status === 403 ? "Tài khoản này không phải quản trị viên." : (pr.data.detail || "Không vào được trang quản trị"));
+        });
+      })
+      .catch(function () { msg("Không kết nối được máy chủ. Thử lại sau ít phút."); });
+  };
+  $("logout").onclick = function () { set(null); location.reload(); };
+
+  var t = get();
+  if (!t) { show(false); return; }
+  ping(t).then(function (pr) {
+    if (pr.status === 200) show(true, pr.data.username);
+    else { set(null); show(false); if (pr.status === 403) msg("Tài khoản này không phải quản trị viên."); }
+  }).catch(function () { show(false); msg("Không kết nối được máy chủ."); });
+})();
+</script>
 <script src="validator.js"></script>
 <script src="bundled_ids.js" onerror="void 0"></script>
 <script>
