@@ -579,7 +579,7 @@ class Pager:
 
 # ------------------------------------------------------- nút menu dễ thương
 PASTEL = {"new": (255, 176, 150), "continue": (150, 222, 192), "quit": (198, 186, 246),
-          "account": (160, 210, 250)}
+          "account": (160, 210, 250), "board": (255, 218, 140)}
 
 
 class MenuButton(Button):
@@ -610,6 +610,9 @@ class MenuButton(Button):
         elif self.icon == "continue":
             for dx in (-9, 2):
                 pygame.draw.polygon(surf, deep, [(cx + dx, cy - 8), (cx + dx, cy + 8), (cx + dx + 11, cy)])
+        elif self.icon == "board":
+            for dx, h in ((-9, 8), (-3, 18), (3, 12)):
+                pygame.draw.rect(surf, deep, (cx + dx, cy + 9 - h, 6, h))
         elif self.icon == "account":
             pygame.draw.circle(surf, deep, (cx, cy - 5), 6)
             pygame.draw.ellipse(surf, deep, (cx - 10, cy + 2, 20, 12))

@@ -91,6 +91,23 @@ class CloudClient:
         self.token = None
         self.user = None
 
+    def post_run(self, scenario_id, ending, stats):
+        """Gửi kết quả một lượt chơi. Trả về {score, rank, total_players, personal_best}."""
+        _, js = self._call("POST", "/me/runs", {
+            "scenario_id": scenario_id, "ending": ending,
+            "empathy": int(stats.get("empathy", 0)),
+            "professionalism": int(stats.get("professionalism", 0)),
+            "trust": int(stats.get("trust", 0))})
+        return js
+
+    def leaderboard(self, scenario_id=None, limit=10):
+        """Bảng xếp hạng công khai, không cần đăng nhập."""
+        path = "/leaderboard?limit=%d" % limit
+        if scenario_id:
+            path += "&scenario_id=" + scenario_id
+        _, js = self._call("GET", path, auth=False)
+        return js
+
     def put_save(self, slot, snapshot):
         self._call("PUT", "/me/saves/" + slot, {"state": snapshot})
 

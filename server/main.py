@@ -8,7 +8,7 @@ from sqlalchemy.exc import OperationalError
 
 from .config import get_settings
 from .db import init_db
-from .routers import admin, auth, health, me, players, scenarios
+from .routers import admin, auth, health, leaderboard, me, players, scenarios
 
 
 def create_app():
@@ -27,6 +27,7 @@ def create_app():
     app.include_router(auth.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     app.include_router(me.router, prefix="/api")
+    app.include_router(leaderboard.router, prefix="/api")
 
     @app.exception_handler(OperationalError)
     async def db_down(request: Request, exc: OperationalError):

@@ -10,6 +10,7 @@ from .engine import StoryEngine, DeadNodeError
 from .library import Library
 from .cloud import CloudError, CloudSaveAPI
 from .save_api import SaveAPI
+from .scoring import compute_score
 from .ui import W, H, WHITE
 
 AUTO = "auto"
@@ -49,6 +50,8 @@ class Game:
         self._end_replay = ui.Button((150, 628, 300, 52), "Chơi lại  (R)")
         self._end_menu = ui.Button((480, 628, 300, 52), "Về menu  (Esc)")
         self.login = {"mode": "login", "user": "", "pw": "", "focus": 0, "msg": "", "busy": False, "go": False}
+        self.board = {"items": [], "total": 0, "msg": "", "busy": False, "go": False, "filter": 0}
+        self.run_result = None   # trạng thái gửi điểm ở màn tổng kết: {"msg", "ok", "pending"}
         self._build_menu()
 
     # ------------------------------------------------------------------ menu
@@ -56,24 +59,27 @@ class Game:
         items = [("new", "Chọn tình huống  (N)")]
         if self.api.exists(AUTO):
             items.append(("continue", "Tiếp tục  (C)"))
+        items.append(("board", "Bảng xếp hạng  (L)"))
         if hasattr(self.api, "client"):   # chỉ có khi dùng CloudSaveAPI
             u = self.api.client.user
             items.append(("account", "Đăng xuất - %s" % u["username"] if u else "Đăng nhập để lưu online"))
         if sys.platform != "emscripten":
             items.append(("quit", "Thoát"))
         self.menu_buttons = []
-        y = 340
+        y = 316
         for key, text in items:
-            b = ui.MenuButton((W // 2 - 220, y, 440, 64), text, key)
+            b = ui.MenuButton((W // 2 - 220, y, 440, 58), text, key)
             b.key = key
             self.menu_buttons.append(b)
-            y += 84
+            y += 68
 
     def _menu_action(self, key):
         if key == "new":
             self.open_library()
         elif key == "continue":
             self.load(AUTO)
+        elif key == "board":
+            self.open_board()
         elif key == "account":
             if self.api.client.logged_in:
                 self.api.client.logout()
@@ -224,6 +230,108 @@ class Game:
         self.pager.page += d
         self._build_library()
 
+    # ------------------------------------------------------------ xếp hạng
+    def _board_filters(self):
+        """None = tất cả tình huống, còn lại là id từng tình huống trong thư viện."""
+        return [None] + [it["id"] for it in self.library.list()]
+
+    def open_board(self):
+        self.board.update(items=[], total=0, msg="", busy=True, go=True, filter=0)
+        self.state = "board"
+
+    def _board_run(self):
+        """Gọi server (chặn vài giây) sau khi đã vẽ khung 'Đang tải'."""
+        b = self.board
+        b["go"] = False
+        flt = self._board_filters()
+        b["filter"] %= len(flt)
+        try:
+            js = self.api.client.leaderboard(flt[b["filter"]], 8)
+            b.update(items=js["items"], total=js["total_players"], msg="", busy=False)
+        except CloudError as e:
+            b.update(items=[], total=0, msg=str(e), busy=False)
+
+    def _board_move(self, d):
+        b = self.board
+        if b["busy"]:
+            return
+        b["filter"] = (b["filter"] + d) % len(self._board_filters())
+        b.update(busy=True, go=True, items=[], msg="")
+
+    def _handle_board(self, ev):
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self._to_menu()
+            elif ev.key == pygame.K_RIGHT:
+                self._board_move(1)
+            elif ev.key == pygame.K_LEFT:
+                self._board_move(-1)
+            elif ev.key == pygame.K_r and not self.board["busy"]:
+                self.board.update(busy=True, go=True, items=[], msg="")
+
+    def draw_board(self):
+        f, scr, b = self.fonts, self.screen, self.board
+        ui.draw_background(scr, "title")
+        ui.light_card(scr, (150, 40, 980, 640), 28)
+        ui.draw_text(scr, f.h2, "Bảng xếp hạng", (W // 2, 84), ui.DAY_INK, True)
+        flt = self._board_filters()
+        sid = flt[b["filter"] % len(flt)]
+        scn = self.library.get(sid) if sid else None
+        ui.pill_text(scr, f.small, "←/→ đổi:  " + (scn["title"] if scn else "Tất cả tình huống"),
+                     W // 2, 130, ui.DAY_MUTED, alpha=175, h=34)
+        ui.draw_text(scr, f.small, "Điểm = tổng 3 chỉ số + thưởng kết cục (A +60, B +40, C +20). Tối đa 360.",
+                     (W // 2, 168), ui.DAY_MUTED, True)
+        top = 196
+        ui.draw_text(scr, f.small, "Hạng", (190, top), ui.DAY_MUTED)
+        ui.draw_text(scr, f.small, "Người chơi", (270, top), ui.DAY_MUTED)
+        ui.draw_text(scr, f.small, "Kết cục", (790, top), ui.DAY_MUTED)
+        ui.draw_text(scr, f.small, "Điểm", (900, top), ui.DAY_MUTED)
+        ui.draw_text(scr, f.small, "Lượt", (1010, top), ui.DAY_MUTED)
+        me = (self.api.client.user or {}).get("username")
+        y = top + 30
+        for it in b["items"]:
+            mine = it["username"] == me
+            ui.rounded_panel(scr, (176, y, 928, 40), (255, 236, 200) if mine else ui.CARD, 255, 12,
+                             border=ui.DAY_ORANGE if mine else ui.CARD_EDGE)
+            ui.draw_text(scr, f.name, "#%d" % it["rank"], (190, y + 6), ui.DAY_INK)
+            ui.draw_text(scr, f.body, ui.short(it["username"] + ("  (bạn)" if mine else ""), 30),
+                         (270, y + 6), ui.DAY_INK)
+            ui.draw_text(scr, f.name, it["ending"], (810, y + 6), GRADE_COLOR.get(it["ending"], ui.DAY_INK))
+            ui.draw_text(scr, f.name, str(it["score"]), (900, y + 6), ui.DAY_INK)
+            ui.draw_text(scr, f.small, str(it["runs"]), (1020, y + 10), ui.DAY_MUTED)
+            y += 46
+        if b["busy"]:
+            ui.draw_text(scr, f.body, "Đang tải... lần đầu có thể mất khoảng 50 giây nếu server đang ngủ.",
+                         (W // 2, 330), ui.DAY_TEAL, True)
+        elif b["msg"]:
+            ui.draw_text(scr, f.body, b["msg"], (W // 2, 330), ui.BAD_INK, True)
+            ui.draw_text(scr, f.small, "Nhấn R để thử lại", (W // 2, 366), ui.DAY_MUTED, True)
+        elif not b["items"]:
+            ui.draw_text(scr, f.body, "Chưa có ai trên bảng. Hãy đăng nhập và chơi xong một tình huống!",
+                         (W // 2, 330), ui.DAY_MUTED, True)
+        if not self.api.client.logged_in:
+            ui.draw_text(scr, f.small, "Bạn đang chơi khách: đăng nhập từ menu để điểm của bạn lên bảng.",
+                         (W // 2, 650), ui.DAY_TEAL, True)
+        ui.draw_key_hints(scr, f, [("←/→", "Đổi tình huống"), ("R", "Tải lại"), ("Esc", "Về menu")], H - 44)
+
+    # --------------------------------------------------------- gửi điểm
+    def _submit_run(self):
+        """Gọi sau khi vẽ màn tổng kết lần đầu. Khách thì không gửi; mất mạng thì báo và cho gửi lại (phím G)."""
+        rr = self.run_result
+        rr["go"] = False
+        if not self.api.client.logged_in:
+            rr.update(pending=False, ok=False, msg="Đăng nhập (ở menu) để điểm của bạn lên bảng xếp hạng")
+            return
+        try:
+            js = self.api.client.post_run(self.scn["id"], self.engine.node["grade"], self.engine.stats)
+        except CloudError as e:
+            rr.update(pending=False, ok=False, msg="Chưa gửi được điểm: %s  (nhấn G để gửi lại)" % e)
+            return
+        extra = "  Kỷ lục mới của bạn!" if js.get("personal_best") else ""
+        rr.update(pending=False, ok=True, score=js["score"],
+                  msg="Điểm %d  |  Hạng %s/%s  (L ở menu để xem bảng)%s" % (
+                      js["score"], js.get("rank") or "?", js.get("total_players") or "?", extra))
+
     # ------------------------------------------------------------- điều khiển
     def start_scenario(self, sid):
         scn = self.library.get(sid)
@@ -257,6 +365,7 @@ class Game:
         self.cur_id = None
         self._after_move(save=False)
         self.state = "end" if eng.is_end else "play"
+        self.run_result = None   # xem lại kết cục đã lưu: không gửi điểm lần nữa
         self._toast("Đã tải tiến độ")
 
     def _toast(self, msg):
@@ -277,6 +386,8 @@ class Game:
         self.choice_buttons = []
         if self.engine.is_end:
             self.state = "end"
+            if save:   # vừa chơi tới kết cục (không phải tải bản lưu)
+                self.run_result = {"msg": "Đang gửi điểm...", "ok": False, "pending": True, "go": True}
             self.analysis = analysis.analyze(self.engine.stats, self.scn["stats"], self.engine.history,
                                              (self.scn.get("analysis") or {}).get("comments"))
 
@@ -316,6 +427,8 @@ class Game:
             self._handle_library(ev)
         elif self.state == "login":
             self._handle_login(ev)
+        elif self.state == "board":
+            self._handle_board(ev)
         elif self.state == "play":
             self._handle_play(ev)
         elif self.state == "feedback":
@@ -340,6 +453,8 @@ class Game:
                 self._menu_action("new")
             elif ev.key == pygame.K_c and any(b.key == "continue" for b in self.menu_buttons):
                 self._menu_action("continue")
+            elif ev.key == pygame.K_l:
+                self._menu_action("board")
 
     def _handle_library(self, ev):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -386,6 +501,9 @@ class Game:
                 self.start_scenario(self.scn["id"])
             elif ev.key == pygame.K_ESCAPE:
                 self._to_menu()
+            elif ev.key == pygame.K_g and self.run_result and not self.run_result["ok"] \
+                    and not self.run_result["pending"] and self.api.client.logged_in:
+                self.run_result.update(msg="Đang gửi điểm...", pending=True, go=True)
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if self._end_replay.hit(ev.pos):
                 self.start_scenario(self.scn["id"])
@@ -622,6 +740,10 @@ class Game:
         mp = pygame.mouse.get_pos()
         self._end_replay.draw(self.screen, f, self._end_replay.hit(mp))
         self._end_menu.draw(self.screen, f, self._end_menu.hit(mp))
+        rr = self.run_result
+        if rr:
+            ink = ui.OK_INK if rr["ok"] else ui.DAY_TEAL if rr["pending"] else ui.BAD_INK
+            ui.draw_wrapped(self.screen, f.small, rr["msg"], (730, 642, 470, 48), ink, 2, max_lines=2)
 
     # --------------------------------------------------------------- vòng lặp
     def tick(self, dt):
@@ -636,6 +758,8 @@ class Game:
             self.draw_library()
         elif self.state == "login":
             self.draw_login()
+        elif self.state == "board":
+            self.draw_board()
         elif self.state == "play":
             self.draw_play(dt)
         elif self.state == "feedback":
@@ -648,6 +772,10 @@ class Game:
             ui.light_card(self.screen, (W // 2 - tw // 2, H - 72, tw, 44), 22)
             ui.draw_text(self.screen, self.fonts.small, self.toast, (W // 2, H - 50), ui.DAY_INK, True)
         pygame.display.flip()
+        if self.state == "board" and self.board["go"]:
+            self._board_run()
+        if self.state == "end" and self.run_result and self.run_result.get("go"):
+            self._submit_run()
         if self.state == "login" and self.login["go"]:
             self._login_run()   # sau flip để người chơi thấy dòng "Đang kết nối" trước khi chờ server
 

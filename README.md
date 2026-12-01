@@ -42,6 +42,7 @@ Máy: `python tools/add_scenario.py file.json` (hoặc chép vào scenarios/user
     uvicorn server.main:app --reload --port 8001     # tài liệu API: http://localhost:8001/docs
     python tests/test_server.py                      # cần thêm: pip install httpx
 Endpoint: `GET /api/health`, `GET /api/scenarios`, `GET /api/scenarios/{id}`, `GET /api/players/{pid}/saves`, `PUT/GET/DELETE /api/players/{pid}/saves/{slot}`, `POST/GET /api/players/{pid}/runs`. CORS cấu hình qua `ALLOWED_ORIGINS` (xem `.env.example`).
+Bảng xếp hạng (mục 8): `POST /api/me/runs` (cần đăng nhập) ghi một lượt chơi, `GET /api/me/runs` xem lịch sử của mình, `GET /api/leaderboard?scenario_id=&limit=` (công khai) xếp mỗi người theo lượt điểm cao nhất. Điểm do server tính = empathy + professionalism + trust + thưởng kết cục (A 60, B 40, C 20, D 0), tối đa 360. Lượt chơi ẩn danh (`/players/{pid}/runs`) không lên bảng. Trong game: menu -> Bảng xếp hạng (phím L); chơi xong khi đã đăng nhập thì điểm tự gửi (G để gửi lại nếu lỗi mạng).
 Database: biến `DATABASE_URL` để trống thì dùng SQLite (`game8.db`), có chuỗi Supabase (Session pooler) thì dùng PostgreSQL.
 Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: `https://game8-api-rvvy.onrender.com`.
 
