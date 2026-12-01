@@ -1,0 +1,183 @@
+# -*- coding: utf-8 -*-
+"""Mục 7 phần 2: lưu tiến độ lên server theo tài khoản.
+
+CloudClient   - gọi API đăng nhập / đăng ký / /api/me/saves (transport thay được để test)
+CloudSaveAPI  - giống SaveAPI nhưng khi đã đăng nhập thì lưu thêm lên server.
+                Luôn lưu cục bộ trước, nên mất mạng hoặc server ngủ thì game vẫn chơi bình thường.
+"""
+import json
+import sys
+from datetime import datetime, timezone
+
+from .save_api import SaveAPI
+
+API_URL = "https://game8-api-rvvy.onrender.com/api"
+TIMEOUT = 8   # giây; Render miễn phí có thể ngủ nên lần gọi đầu hơi lâu
+
+
+class CloudError(Exception):
+    """Lỗi có thông báo tiếng Việt, hiển thị thẳng cho người chơi."""
+
+
+def default_transport(method, url, headers, body, timeout=TIMEOUT):
+    """Trả về (status, text). Máy tính dùng urllib; trình duyệt (pygbag) dùng XMLHttpRequest."""
+    if sys.platform == "emscripten":
+        import platform
+        x = platform.window.XMLHttpRequest.new()
+        x.open(method, url, False)
+        for k, v in headers.items():
+            x.setRequestHeader(k, v)
+        x.send(body)
+        return int(x.status), str(x.responseText)
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, data=body.encode("utf-8") if body else None,
+                                 headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+class CloudClient:
+    def __init__(self, base_url=API_URL, transport=None):
+        self.base = base_url.rstrip("/")
+        self.transport = transport or default_transport
+        self.token = None
+        self.user = None
+
+    @property
+    def logged_in(self):
+        return self.token is not None
+
+    def _call(self, method, path, data=None, auth=True):
+        headers = {"Content-Type": "application/json"}
+        if auth and self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        body = json.dumps(data, ensure_ascii=False) if data is not None else None
+        try:
+            status, text = self.transport(method, self.base + path, headers, body)
+        except Exception:
+            raise CloudError("Không kết nối được máy chủ")
+        try:
+            js = json.loads(text) if text else None
+        except ValueError:
+            js = None
+        if status >= 400:
+            detail = js.get("detail") if isinstance(js, dict) else None
+            if isinstance(detail, list):   # lỗi kiểm tra dữ liệu của FastAPI
+                detail = "Tên đăng nhập 3-32 ký tự (chữ, số, _ . -), mật khẩu tối thiểu 8 ký tự"
+            if status == 401 and auth and self.token:
+                self.token = None
+                detail = "Phiên đăng nhập hết hạn, hãy đăng nhập lại"
+            raise CloudError(detail or "Lỗi máy chủ (%d)" % status)
+        return status, js
+
+    def _set(self, js):
+        self.token = js["access_token"]
+        self.user = js["user"]
+        return self.user
+
+    def login(self, username, password):
+        _, js = self._call("POST", "/auth/login", {"username": username, "password": password}, auth=False)
+        return self._set(js)
+
+    def register(self, username, password):
+        _, js = self._call("POST", "/auth/register", {"username": username, "password": password}, auth=False)
+        return self._set(js)
+
+    def logout(self):
+        self.token = None
+        self.user = None
+
+    def put_save(self, slot, snapshot):
+        self._call("PUT", "/me/saves/" + slot, {"state": snapshot})
+
+    def get_save(self, slot):
+        _, js = self._call("GET", "/me/saves/" + slot)
+        return js
+
+    def list_saves(self):
+        _, js = self._call("GET", "/me/saves")
+        return js["items"]
+
+    def delete_save(self, slot):
+        self._call("DELETE", "/me/saves/" + slot)
+
+
+def _ts(iso):
+    try:
+        d = datetime.fromisoformat(iso)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return int(d.timestamp())   # saved_at cục bộ là số nguyên giây nên so sánh cũng theo giây
+    except (ValueError, TypeError):
+        return 0
+
+
+class CloudSaveAPI(SaveAPI):
+    def __init__(self, backend=None, client=None):
+        super().__init__(backend)
+        self.client = client or CloudClient()
+        self.last_error = ""
+
+    def _try(self, fn, *a):
+        if not self.client.logged_in:
+            return None
+        try:
+            self.last_error = ""
+            return fn(*a)
+        except CloudError as e:
+            self.last_error = str(e)
+            return None
+
+    def save(self, slot, snapshot):
+        super().save(slot, snapshot)
+        self._try(self.client.put_save, slot, snapshot)
+        return True
+
+    def delete(self, slot):
+        super().delete(slot)
+        self._try(self.client.delete_save, slot)
+
+    def pull(self):
+        """Sau khi đăng nhập: kéo tiến độ từ server về máy. Ô nào server mới hơn thì ghi đè bản cục bộ.
+        Trả về số ô đã kéo về."""
+        items = self._try(self.client.list_saves)
+        if not items:
+            return 0
+        local = {s["slot"]: s["saved_at"] for s in self.list_slots()}
+        n = 0
+        for it in items:
+            slot = it["slot"]
+            remote = _ts(it["updated_at"])
+            if slot in local and local[slot] >= remote:
+                continue
+            got = self._try(self.client.get_save, slot)
+            if got is None:
+                continue
+            payload = {"slot": slot, "saved_at": remote, "data": got["state"]}
+            self.backend.write(slot, json.dumps(payload, ensure_ascii=False))
+            n += 1
+        return n
+
+    def push_all(self):
+        """Đẩy các ô cục bộ mới hơn (hoặc chưa có) lên server, dùng khi vừa đăng nhập."""
+        remote = {}
+        for it in (self._try(self.client.list_saves) or []):
+            remote[it["slot"]] = _ts(it["updated_at"])
+        n = 0
+        for s in self.list_slots():
+            if s["slot"] in remote and remote[s["slot"]] >= s["saved_at"]:
+                continue
+            data = self.load(s["slot"])
+            if data is not None and self._try(self.client.put_save, s["slot"], data) is None \
+                    and self.last_error:
+                break
+            n += 1
+        return n
+
+    def sync(self):
+        """Đăng nhập xong gọi hàm này: kéo rồi đẩy."""
+        return self.pull(), self.push_all()
