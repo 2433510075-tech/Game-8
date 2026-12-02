@@ -10,6 +10,7 @@ Quy ước sự kiện (khớp server/routers/events.py):
   ending : node_id = node kết cục, choice_id = hạng A-D
 """
 import json
+import re
 import time
 import uuid
 
@@ -20,6 +21,14 @@ MAX_BUFFER = 200     # quá số này thì bỏ sự kiện cũ nhất
 RETRY_AFTER = 60     # giây
 FLUSH_AT = 20        # đủ chừng này sự kiện thì gửi ngay
 PID_KEY = "player_id"
+ID_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")   # khớp ID_PATTERN của server/routers/events.py
+RETRY_STATUS = (408, 429)   # lỗi 4xx nhưng nên thử lại sau; các 4xx khác = server từ chối hẳn
+
+
+def is_permanent(err):
+    """Lô bị server từ chối vì dữ liệu (4xx, trừ 408/429): gửi lại vẫn lỗi y như cũ nên phải bỏ."""
+    st = getattr(err, "status", None)
+    return st is not None and 400 <= st < 500 and st not in RETRY_STATUS
 
 
 def new_player_id():
@@ -36,6 +45,7 @@ class Tracker:
         self.retry_at = 0.0
         self.last_error = ""
         self.sent = 0
+        self.dropped = 0     # số sự kiện đã bỏ (id sai định dạng hoặc server từ chối hẳn)
         self.player_id = self._load_pid()
 
     # ------------------------------------------------------------ người chơi
@@ -63,6 +73,10 @@ class Tracker:
             ev["node_id"] = str(node_id)
         if choice_id is not None:
             ev["choice_id"] = str(choice_id)
+        # id sai định dạng (dấu cách, tiếng Việt...) làm cả lô bị server từ chối: bỏ riêng sự kiện đó ngay tại đây
+        if not all(ID_PATTERN.match(v) for k, v in ev.items() if k != "event_type"):
+            self.dropped += 1
+            return
         self.buffer.append(ev)
         if len(self.buffer) > MAX_BUFFER:
             del self.buffer[:len(self.buffer) - MAX_BUFFER]
@@ -92,7 +106,11 @@ class Tracker:
                 self.client.send_events(batch, self.player_id)
             except CloudError as e:
                 self.last_error = str(e)
-                self.retry_at = self.clock() + RETRY_AFTER
+                if is_permanent(e):          # 4xx: bỏ lô này, gửi tiếp các lô sau (không kẹt mãi)
+                    del self.buffer[:len(batch)]
+                    self.dropped += len(batch)
+                    continue
+                self.retry_at = self.clock() + RETRY_AFTER     # lỗi mạng hoặc 5xx: giữ lại thử sau
                 break
             except Exception as e:   # analytics không được làm sập game
                 self.last_error = type(e).__name__

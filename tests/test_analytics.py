@@ -18,6 +18,7 @@ class FakeEvents:
         self.timeouts = []
         self.down = False
         self.status = 201
+        self.script = []         # mã trả về theo từng lần gọi (hết thì dùng self.status)
 
     def __call__(self, method, url, headers, body, timeout=None):
         if self.down:
@@ -26,7 +27,8 @@ class FakeEvents:
         self.batches.append(json.loads(body))
         self.headers.append(headers)
         self.timeouts.append(timeout)
-        return self.status, json.dumps({"accepted": len(self.batches[-1]["events"])})
+        st = self.script.pop(0) if self.script else self.status
+        return st, json.dumps({"accepted": len(self.batches[-1]["events"])} if st < 400 else {"detail": "từ chối"})
 
 
 class Clock:
@@ -112,6 +114,50 @@ def main():
     c = Tracker(None, mem, clock).player_id
     assert c != "hong{" and 8 <= len(c) <= 64
     print("OK ANALYTICS: player_id ẩn danh được nhớ, dữ liệu hỏng thì tạo mới")
+
+    # 8. server từ chối hẳn một lô (422): bỏ lô đó, các lô sau vẫn gửi, không kẹt mãi
+    srv8, clock8 = FakeEvents(), Clock()
+    srv8.script = [422, 201]
+    t8 = Tracker(CloudClient("http://x/api", srv8), MemoryBackend(), clock8)
+    for i in range(BATCH + 5):
+        t8.choice("s", "c1", i % 3)
+    assert t8.flush() == 5 and t8.buffer == [] and t8.dropped == BATCH
+    assert t8.retry_at == 0.0          # không bị nghỉ 60 giây
+    print("OK ANALYTICS: lô bị 4xx thì bỏ, lô sau vẫn gửi tiếp")
+
+    # 9. lỗi tạm thời (5xx, 429, 408) thì vẫn giữ lại thử sau
+    for code in (500, 503, 429, 408):
+        s9, c9 = FakeEvents(), Clock()
+        s9.status = code
+        t9 = Tracker(CloudClient("http://x/api", s9), MemoryBackend(), c9)
+        t9.start("s")
+        assert t9.flush() == 0 and len(t9.buffer) == 1 and t9.dropped == 0 and t9.retry_at > c9.t, code
+        s9.status = 201
+        c9.t += RETRY_AFTER + 1
+        assert t9.flush() == 1 and t9.buffer == []
+    print("OK ANALYTICS: 5xx/429/408 giữ lại và gửi bù")
+
+    # 10. id sai định dạng (dấu cách, tiếng Việt) bị bỏ ngay khi ghi, không làm hỏng lô chung
+    s10 = FakeEvents()
+    t10 = Tracker(CloudClient("http://x/api", s10), MemoryBackend(), clock)
+    t10.start("s")
+    t10.choice("s", "nút lạ có dấu cách", 0)
+    t10.choice("s", "c" * 65, 0)
+    t10.choice("s", "c1", 1)
+    assert len(t10.buffer) == 2 and t10.dropped == 2
+    assert t10.flush() == 2 and [e["event_type"] for e in s10.batches[0]["events"]] == ["start", "choice"]
+    print("OK ANALYTICS: id sai định dạng bị bỏ riêng, không kéo theo cả lô")
+
+    # 11. validator cấm id node ngoài bộ ký tự mà server nhận
+    from game import scenario, validator
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "scenarios", "01_ngay_dau_di_lam.json"), encoding="utf-8") as f:
+        raw = json.load(f)
+    assert not any("không hợp lệ" in e for e in validator.validate(scenario.from_dict(raw)).errors)
+    raw["nodes"].append({"id": "nút lạ", "type": "end", "title": "x", "grade": "A"})
+    errs = validator.validate(scenario.from_dict(raw)).errors
+    assert any("id node 'nút lạ' không hợp lệ" in e for e in errs), errs
+    print("OK ANALYTICS: validator chặn id node có dấu cách/tiếng Việt")
 
 
 if __name__ == "__main__":

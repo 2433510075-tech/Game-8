@@ -7,6 +7,7 @@ CloudSaveAPI  - giống SaveAPI nhưng khi đã đăng nhập thì lưu thêm l�
 """
 import json
 import sys
+import time
 from datetime import datetime, timezone
 
 from .save_api import SaveAPI
@@ -14,11 +15,40 @@ from .save_api import SaveAPI
 API_URL = "https://game8-api-rvvy.onrender.com/api"
 EVENTS_TIMEOUT = 3   # giây, riêng cho analytics
 SCENARIOS_TIMEOUT = 5   # giây, tải danh sách kịch bản khi mở thư viện
+WAKE_EVERY = 600     # giây; Render miễn phí ngủ sau ~15 phút không ai gọi, nên cứ 10 phút đánh thức lại
+WAKE_TIMEOUT = 60    # giây; riêng cho ping đánh thức (chạy ở luồng phụ nên chờ lâu cũng không sao)
 TIMEOUT = 8   # giây; Render miễn phí có thể ngủ nên lần gọi đầu hơi lâu
 
 
+def _ping_async(url):
+    """Gọi GET url mà KHÔNG chờ kết quả, để đánh thức máy chủ đang ngủ. Mọi lỗi đều bỏ qua."""
+    try:
+        if sys.platform == "emscripten":
+            import platform
+            x = platform.window.XMLHttpRequest.new()
+            x.open("GET", url, True)      # True = bất đồng bộ: không làm đứng tab
+            x.send()
+            return
+        import threading
+        import urllib.request
+
+        def run():
+            try:
+                urllib.request.urlopen(url, timeout=WAKE_TIMEOUT).read()
+            except Exception:
+                pass
+        threading.Thread(target=run, daemon=True).start()
+    except Exception:
+        pass
+
+
 class CloudError(Exception):
-    """Lỗi có thông báo tiếng Việt, hiển thị thẳng cho người chơi."""
+    """Lỗi có thông báo tiếng Việt, hiển thị thẳng cho người chơi.
+    status = mã HTTP nếu server đã trả lời; None nếu lỗi mạng (chưa tới được server)."""
+
+    def __init__(self, message="", status=None):
+        super().__init__(message)
+        self.status = status
 
 
 def default_transport(method, url, headers, body, timeout=TIMEOUT):
@@ -48,6 +78,19 @@ class CloudClient:
         self.transport = transport or default_transport
         self.token = None
         self.user = None
+        self._last_wake = None
+
+    def wake(self, now=None):
+        """Gửi ping /health bất đồng bộ để đánh thức máy chủ, tối đa mỗi WAKE_EVERY giây một lần.
+        Chỉ chạy với transport mặc định (test dùng transport giả thì không đụng mạng). Trả về True nếu vừa gửi."""
+        if self.transport is not default_transport:
+            return False
+        t = time.time() if now is None else now
+        if self._last_wake is not None and t - self._last_wake < WAKE_EVERY:
+            return False
+        self._last_wake = t
+        _ping_async(self.base + "/health")
+        return True
 
     @property
     def logged_in(self):
@@ -76,7 +119,7 @@ class CloudClient:
             if status == 401 and auth and self.token:
                 self.token = None
                 detail = "Phiên đăng nhập hết hạn, hãy đăng nhập lại"
-            raise CloudError(detail or "Lỗi máy chủ (%d)" % status)
+            raise CloudError(detail or "Lỗi máy chủ (%d)" % status, status=status)
         return status, js
 
     def _set(self, js):

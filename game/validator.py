@@ -6,6 +6,8 @@ validate(scn) nhận kịch bản đã qua scenario.from_dict / load_file, trả
   .warnings - cảnh báo (vẫn chạy được)
   .info     - {'grades': {A: số đường}, 'paths': tổng số đường đi, 'nodes': ...}
 """
+import re
+
 from . import scenario
 
 SCENES = ("lobby", "office", "pantry", "meeting", "title")
@@ -16,6 +18,7 @@ OPS = (">=", "<=", ">", "<", "==")
 MAX_TEXT = 200          # dài hơn dễ tràn khung hiển thị
 MAX_OPTIONS = 4        # phím 1-4
 MAX_STATES = 200000    # trần số trạng thái khi mô phỏng
+NODE_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")   # khớp ID_PATTERN của server/routers/events.py
 
 
 class Report:
@@ -137,6 +140,9 @@ def validate(scn):
         rep.err("Node bắt đầu '%s' không tồn tại" % scn.get("start"))
     if len(scn.get("node_order", [])) != len(nodes):
         rep.err("Có id node bị trùng")
+    for nid in nodes:
+        if not isinstance(nid, str) or not NODE_ID_RE.match(nid):
+            rep.err("id node '%s' không hợp lệ: chỉ dùng chữ không dấu, số và _ . : - (tối đa 64 ký tự, không dấu cách)" % nid)
 
     stat_keys = set(stats)
 

@@ -61,6 +61,8 @@
     list.forEach(function (n) {
       if (!isObj(n) || !n.id) { err("Có node không có 'id'"); return; }
       if (has(nodes, n.id)) { err("Có id node bị trùng"); return; }
+      if (typeof n.id !== "string" || !/^[A-Za-z0-9_.:-]{1,64}$/.test(n.id))
+        err("id node '" + n.id + "' không hợp lệ: chỉ dùng chữ không dấu, số và _ . : - (tối đa 64 ký tự, không dấu cách)");
       nodes[n.id] = n; order.push(n.id);
     });
     if (data.start && !has(nodes, data.start)) err("Node bắt đầu '" + data.start + "' không tồn tại");
