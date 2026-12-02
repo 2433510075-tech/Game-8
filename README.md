@@ -83,6 +83,13 @@ Chạy backend riêng:
 
 Điểm do server tính = empathy + professionalism + trust + thưởng kết cục (A 60, B 40, C 20, D 0), tối đa 360. Mỗi người một dòng trên bảng xếp hạng, lấy lượt điểm cao nhất.
 
+## Chấm điểm và hạng
+- Mỗi chỉ số (đồng cảm, chuyên nghiệp, tin tưởng) bắt đầu ở 50 và luôn nằm trong 0-100.
+- Mỗi màn chọn có đáp án chính xác (cộng đủ), bình thường (cộng nửa) và sai (trừ đủ). Chọn chính xác hết thì được 100, sai hết thì về 0. Mức cộng mỗi màn: kịch bản 1 là 10 (5 màn); kịch bản 2, 3, 4 là 16, 16, 18 (3 màn).
+- Hạng tính theo chỉ số thấp nhất trong ba chỉ số: A từ 85 đến 100, B từ 70 đến 84, C từ 40 đến 69, D từ 0 đến 39.
+- Server chặn điểm giả ở `POST /api/me/runs`: kịch bản phải có trên máy chủ (404), hạng phải có trong kịch bản đó và mỗi chỉ số không được vượt mức cao nhất mà kịch bản đạt được ở hạng đó (422). Mức trần tự tính từ file JSON kịch bản (`game/ceiling.py`), nên sửa điểm trong kịch bản thì trần tự cập nhật.
+- Giới hạn đã biết: điểm do game gửi lên, nên người cố tình vẫn có thể gửi đúng bộ chỉ số của một đường chơi hợp lệ mà chưa thật sự chơi. Cách này chỉ chặn các giá trị mà kịch bản không thể tạo ra.
+
 ## Thêm tình huống mới
 - Web: đăng nhập `admin.html` > dán hoặc tải JSON > Kiểm tra > "Lưu lên server". Kịch bản có sẵn là chỉ đọc; bấm "Nhân bản" rồi đổi `id` để làm bản của mình. Mẫu: `scenarios/examples/demo_them_moi.json`.
 - Máy: `python tools/add_scenario.py file.json` (hoặc chép vào `scenarios/user/`).
