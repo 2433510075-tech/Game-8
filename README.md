@@ -1,57 +1,95 @@
-# Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả (Nhóm 10 - Game 8, Task 1-5)
+# Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả (Nhóm 10 - Game 8)
 
-Visual novel Pygame rèn kỹ năng giao tiếp công sở. 4 tuyến tình huống, mỗi tuyến có đủ kết cục A-D.
+Visual novel Pygame về giao tiếp công sở: mỗi lựa chọn ảnh hưởng 3 chỉ số (đồng cảm, chuyên nghiệp, tin tưởng) và dẫn tới kết cục A-D. Chạy trên web (pygbag) và trên máy tính; có đăng nhập, phân quyền, bảng xếp hạng, thống kê và trang quản trị.
 
-## Chạy
-    pip install pygame-ce
-    python main.py                      # chơi trên máy
-    python tests/test_engine.py         # test (không cần pygame)
-    python tools/check_scenarios.py     # kiểm tra mọi kịch bản (cú pháp, node chết, mọi đường đi)
+## Truy cập online
+| | URL |
+|---|---|
+| Game | https://2433510075-tech.github.io/Game-8/ |
+| Trang quản trị (chỉ admin) | https://2433510075-tech.github.io/Game-8/admin.html |
+| API | https://game8-api-rvvy.onrender.com/api (tài liệu: https://game8-api-rvvy.onrender.com/docs) |
 
-Phím: Click/Space tiếp tục | 1-4 chọn | F5 lưu ô 1 | F9 tải ô 1 | Esc về menu | R chơi lại.
-Tiến độ tự lưu (auto). Máy: thư mục saves/. Web: localStorage.
+Server API chạy gói miễn phí của Render nên sẽ ngủ khi lâu không dùng: lần đầu mở có thể chờ khoảng 50 giây (game có dòng "Đang tải"). Nên mở web một lần để đánh thức server trước khi demo.
 
-## Cấu trúc
-    game/scenario.py   nạp kịch bản JSON
-    game/validator.py  kiểm tra kịch bản + phát hiện node chết + mô phỏng mọi đường đi
-    game/engine.py     engine hội thoại phân nhánh (đồ thị node-choice), lưu/tải trạng thái
-    game/save_api.py   API lưu tiến độ (file / localStorage / memory)
-    game/analytics.py  ghi sự kiện chơi (bắt đầu, lựa chọn, kết cục) và gửi lên server theo lô
-    game/analysis.py   điểm empathy/professionalism/trust, nhận xét sau màn
-    game/radar.py      hình học biểu đồ radar
-    game/library.py    thư viện tình huống (có sẵn + người dùng thêm)
-    game/app.py, ui.py giao diện pygame
-    scenarios/*.json   4 tuyến; scenarios/user/ = tuyến người dùng thêm
-    tools/author/      mã nguồn viết tuyến (builder.py, route2-4.py, demo.py) -> xuất JSON
-    server/            backend FastAPI (config, routers)
-    web/               trang quản trị admin.html + validator.js
-    tools/build_web.py đóng gói pygbag -> dist/
+### Tài khoản demo
+| Vai trò | Tên đăng nhập | Mật khẩu |
+|---|---|---|
+| Admin | `<điền>` | `<điền>` |
+| Người chơi | `<điền>` | `<điền>` |
 
-## Theo từng task
-1. Khung game: scene Pygame (nền, nhân vật, hộp thoại), API lưu tiến độ, pygbag. Demo: chạy một chương từ đầu đến cuối.
-2. 4 tuyến JSON (nút thoại, hệ quả, điểm) + validator. Demo: mỗi tuyến đạt đủ A-D (`tools/check_scenarios.py`).
-3. Engine đồ thị node-choice, nạp kịch bản, lưu/tải, phát hiện node chết (node mồ côi, ngõ cụt, vòng lặp, tham chiếu hỏng). Demo: lưu giữa chừng (F5) rồi tiếp tục (F9 / Tiếp tục).
-4. 3 chỉ số theo từng lựa chọn, màn tổng kết có radar + nhận xét. Demo: `docs/demo_cach_choi_tot_A.png` và `docs/demo_cach_choi_te_D.png` (xuất bằng `tools/render_summary.py`).
-5. Thư viện tình huống, trang quản trị, deploy web. Demo: thêm tình huống mới rồi chơi ngay (bên dưới).
+Tài khoản mới đăng ký đều là `player`. Tạo admin: đăng ký tài khoản trong game, rồi chạy SQL trên database (Supabase > SQL Editor):
+
+    update users set role = 'admin' where username = 'ten_dang_nhap';
+
+## Đối chiếu với đề bài
+| Yêu cầu | Đã làm |
+|---|---|
+| Web hoàn chỉnh, deploy online | Game: GitHub Pages (pygbag, workflow tự deploy). API: Render + Supabase PostgreSQL |
+| Đăng nhập, phân quyền cơ bản | Đăng ký/đăng nhập JWT, mật khẩu băm scrypt; 2 role `player`, `admin`; endpoint admin trả 401/403 nếu không đủ quyền |
+| Quản lý user | `admin.html`: danh sách, tìm kiếm, đổi role, khóa/mở khóa, xóa (admin không tự khóa/xóa/hạ quyền chính mình) |
+| UI/UX | Menu, thư viện, đăng nhập/đăng ký, chơi, phản hồi, tổng kết (radar + nhận xét), bảng xếp hạng, hồ sơ; có thông báo lỗi tiếng Việt và trạng thái tải |
+| Branching dialog, 3 chỉ số, phân tích sau màn | 4 tuyến, mỗi tuyến đủ kết cục A-D; engine đồ thị node-choice; màn tổng kết |
+| Thư viện tình huống, công cụ thêm kịch bản | Admin thêm/sửa/xóa kịch bản trên server, game tự lấy khi mở Thư viện; validator kiểm tra node chết và mô phỏng mọi đường đi |
+| Leaderboard, analytics | Bảng xếp hạng theo điểm; dashboard tỉ lệ kết cục A-D, lựa chọn phổ biến, lượt chơi theo ngày |
+| Lưu trữ DB | Tiến độ lưu theo tài khoản (đổi máy vẫn chơi tiếp), lượt chơi, sự kiện, kịch bản |
+
+## Cách chơi
+Click/Space tiếp tục | 1-4 chọn | F5 lưu ô 1 | F9 tải ô 1 | Esc về menu | R chơi lại. Ở menu: N chọn tình huống, C tiếp tục, L bảng xếp hạng, P hồ sơ (khi đã đăng nhập). Chơi khách vẫn được nhưng điểm không lên bảng xếp hạng.
+
+Tiến độ tự lưu: máy tính ở thư mục `saves/`, web ở `localStorage`; đăng nhập thì lưu thêm lên server.
+
+## Kiến trúc
+    game/        Pygame: app.py, ui.py (giao diện), engine.py (hội thoại phân nhánh), scenario.py, validator.py,
+                 library.py (thư viện tình huống), cloud.py (gọi API), analytics.py (ghi sự kiện), scoring.py (công thức điểm)
+    server/      FastAPI: main.py, auth.py (JWT), models.py (SQLAlchemy), routers/
+    web/         admin.html (quản trị) + validator.js
+    scenarios/   4 tuyến JSON có sẵn (chỉ đọc); scenarios/examples/ là mẫu
+    tools/       build_web.py (pygbag -> dist/), check_scenarios.py, add_scenario.py, render_summary.py, author/ (mã nguồn viết tuyến)
+    tests/       test_*.py (xem phần Test)
+
+Luồng: game (pygbag, GitHub Pages) gọi REST API (FastAPI trên Render) qua XMLHttpRequest, API ghi PostgreSQL (Supabase). CORS giới hạn theo `ALLOWED_ORIGINS`.
+
+Bảng: `users`, `saves`, `runs` (điểm), `play_events` (analytics), `scenarios`.
+
+## Chạy trên máy
+Dùng Python 3.12 (3.13 trở lên có thể không cài được pygame-ce).
+
+    python3.12 -m venv .venv && source .venv/bin/activate
+    pip install -r requirements.txt            # pygame-ce, pygbag
+    pip install -r server/requirements.txt httpx
+    python main.py                             # chơi trên máy (dùng API online)
+
+Chạy backend riêng:
+
+    cp .env.example .env                       # điền JWT_SECRET (chuỗi dài, ngẫu nhiên)
+    uvicorn server.main:app --reload --port 8001   # tài liệu API: http://localhost:8001/docs
+
+`DATABASE_URL` để trống thì dùng SQLite `game8.db`; dán chuỗi Supabase (Session pooler, `postgresql://...`) thì dùng PostgreSQL. Biến môi trường: xem `.env.example`.
+
+## API chính
+| Nhóm | Endpoint | Quyền |
+|---|---|---|
+| Sức khỏe | `GET /api/health` | công khai |
+| Tài khoản | `POST /api/auth/register`, `POST /api/auth/login` | công khai |
+| Kịch bản | `GET /api/scenarios[?full=true]`, `GET /api/scenarios/{id}` | công khai |
+| Kịch bản (admin) | `GET/POST /api/admin/scenarios`, `GET/PUT/DELETE /api/admin/scenarios/{id}` | admin |
+| Tiến độ | `GET/PUT/DELETE /api/me/saves[/{slot}]` | đăng nhập |
+| Điểm | `POST/GET /api/me/runs`, `GET /api/me/stats` | đăng nhập |
+| Xếp hạng | `GET /api/leaderboard?scenario_id=&limit=` | công khai |
+| Sự kiện | `POST /api/events` | công khai (tối đa 50 sự kiện/lô) |
+| Thống kê | `GET /api/admin/analytics?days=30&scenario_id=` | admin |
+| Quản lý user | `GET/PATCH/DELETE /api/admin/users[/{id}]` | admin |
+| Ẩn danh (cũ) | `/api/players/{pid}/saves`, `/api/players/{pid}/runs` | công khai, không lên bảng xếp hạng |
+
+Điểm do server tính = empathy + professionalism + trust + thưởng kết cục (A 60, B 40, C 20, D 0), tối đa 360. Mỗi người một dòng trên bảng xếp hạng, lấy lượt điểm cao nhất.
 
 ## Thêm tình huống mới
-Web: mở `admin.html` -> dán/tải JSON -> Kiểm tra -> Thêm vào thư viện -> mở game, tình huống xuất hiện ở "Chọn tình huống".
-Web: admin đăng nhập `admin.html` > dán JSON > "Lưu lên server"; kịch bản lưu trong bảng `scenarios`, game tự lấy khi mở Thư viện (mất mạng vẫn chơi 4 tuyến có sẵn). Kịch bản có sẵn chỉ đọc.
+- Web: đăng nhập `admin.html` > dán hoặc tải JSON > Kiểm tra > "Lưu lên server". Kịch bản có sẵn là chỉ đọc; bấm "Nhân bản" rồi đổi `id` để làm bản của mình. Mẫu: `scenarios/examples/demo_them_moi.json`.
+- Máy: `python tools/add_scenario.py file.json` (hoặc chép vào `scenarios/user/`).
 
-Máy: `python tools/add_scenario.py file.json` (hoặc chép vào scenarios/user/). Mẫu: scenarios/examples/demo_them_moi.json.
+Quy tắc kịch bản: `id` chữ thường không dấu/số/gạch dưới (2-60 ký tự); mỗi lời thoại tối đa 200 ký tự; tối đa 4 phương án; mọi đường đi phải tới một node `end` (hạng A-D).
 
-## Backend (FastAPI)
-    pip install -r server/requirements.txt
-    uvicorn server.main:app --reload --port 8001     # tài liệu API: http://localhost:8001/docs
-    python tests/test_server.py                      # cần thêm: pip install httpx
-Endpoint: `GET /api/health`, `GET /api/scenarios[?full=true]`, `GET /api/scenarios/{id}`, admin: `GET/POST /api/admin/scenarios`, `GET/PUT/DELETE /api/admin/scenarios/{id}`, `GET /api/players/{pid}/saves`, `PUT/GET/DELETE /api/players/{pid}/saves/{slot}`, `POST/GET /api/players/{pid}/runs`, `POST /api/events`, `GET /api/admin/analytics`. CORS cấu hình qua `ALLOWED_ORIGINS` (xem `.env.example`).
-Bảng xếp hạng (mục 8): `POST /api/me/runs` (cần đăng nhập) ghi một lượt chơi, `GET /api/me/runs` xem lịch sử của mình, `GET /api/leaderboard?scenario_id=&limit=` (công khai) xếp mỗi người theo lượt điểm cao nhất. Điểm do server tính = empathy + professionalism + trust + thưởng kết cục (A 60, B 40, C 20, D 0), tối đa 360. Lượt chơi ẩn danh (`/players/{pid}/runs`) không lên bảng. Trong game: menu -> Bảng xếp hạng (phím L); chơi xong khi đã đăng nhập thì điểm tự gửi (G để gửi lại nếu lỗi mạng).
-
-Hồ sơ cá nhân (mục 11): `GET /api/me/stats` (cần đăng nhập) trả số lượt, điểm cao nhất/trung bình, hạng, kết cục A-D và điểm theo từng tình huống. Trong game: đăng nhập rồi menu -> Hồ sơ của tôi (phím P).
-Database: biến `DATABASE_URL` để trống thì dùng SQLite (`game8.db`), có chuỗi Supabase (Session pooler) thì dùng PostgreSQL.
-Deploy: `Dockerfile` + `render.yaml` (Render, chọn New -> Blueprint). Sau khi có URL API, ghi vào đây: `https://game8-api-rvvy.onrender.com`.
-
-## Analytics (mục 9)
+## Analytics
 Game ghi 3 loại sự kiện và gửi lên server theo lô (sau khi vẽ màn kết thúc, khi về menu, khi thoát; timeout 3 giây; lỗi mạng thì giữ lại thử sau, không ảnh hưởng việc chơi):
 
 | Sự kiện | Khi nào | Dữ liệu |
@@ -60,25 +98,22 @@ Game ghi 3 loại sự kiện và gửi lên server theo lô (sau khi vẽ màn 
 | `choice` | chọn một phương án | `node_id` (node lựa chọn), `choice_id` (chỉ số phương án 0, 1, 2...) |
 | `ending` | chạm kết cục | `node_id` (node kết cục), `choice_id` (hạng A-D) |
 
-Tải lại bản lưu đã kết thúc không bị đếm lại kết cục. Đã đăng nhập thì sự kiện ghi theo tài khoản (`u:<id>`), chưa đăng nhập thì theo id ẩn danh do game tự sinh (lưu ở `saves/meta/` hoặc localStorage `game8vn.meta.`). Không đổi schema bảng `play_events`, nên DB đang chạy không cần migrate.
+Đã đăng nhập thì ghi theo tài khoản, chưa thì theo id ẩn danh do game tự sinh. Dashboard nằm ở `admin.html` > "Thống kê người chơi".
 
-Endpoint: `POST /api/events` (ai cũng gửi được, tối đa 50 sự kiện/lô, dữ liệu sai trả 422) và `GET /api/admin/analytics?days=30&scenario_id=...` (chỉ admin; `days=0` là toàn bộ thời gian).
-Dashboard: mở `admin.html`, đăng nhập admin, mục "Thống kê người chơi" gồm số lượt chơi, tỉ lệ hoàn thành, tỉ lệ kết cục A-D, bảng theo tình huống, lựa chọn phổ biến (kèm nội dung và %) và biểu đồ theo ngày.
-Test: `python tests/test_analytics.py` (không cần fastapi) và `python tests/test_analytics_server.py` (cần fastapi, httpx, sqlalchemy, PyJWT).
+## Test
+Chạy toàn bộ (cần `pip install pygame-ce fastapi httpx sqlalchemy PyJWT`; test nào thiếu thư viện sẽ tự bỏ qua):
 
-## Deploy web (URL truy cập online)
-**URL bản chạy:** https://2433510075-tech.github.io/Game-8/  
+    python tools/check_scenarios.py
+    for f in tests/test_*.py; do echo "== $f"; python "$f" || break; done
 
-(Quản trị: https://2433510075-tech.github.io/Game-8/admin.html)
+Workflow `.github/workflows/deploy.yml` chạy đúng các lệnh này trước khi build và deploy web.
 
-Cách 1 - GitHub Pages (có sẵn workflow `.github/workflows/deploy.yml`):
-1. Tạo repo GitHub, đẩy toàn bộ thư mục game8 lên nhánh `main`.
-2. Repo -> Settings -> Pages -> Source: chọn **GitHub Actions**.
-3. Tab Actions: workflow "Deploy web" tự chạy (kiểm tra kịch bản + test -> build pygbag -> deploy). Xong sẽ hiện URL.
-4. Mở URL, đợi tải (lần đầu ~vài chục giây), bấm vào canvas để chơi. Dán URL vào dòng "URL bản chạy" ở trên.
+## Deploy
+- **Game (GitHub Pages):** Settings > Pages > Source: GitHub Actions. Mỗi lần push `main`, workflow kiểm tra kịch bản, chạy test, build pygbag rồi deploy.
+- **API (Render):** `Dockerfile` + `render.yaml` (New > Blueprint). Biến môi trường cần đặt: `DATABASE_URL` (chuỗi Supabase Session pooler), `JWT_SECRET` (Render tự sinh), `ALLOWED_ORIGINS`.
+- **Build tay:** `python tools/build_web.py` tạo `dist/`; chạy thử bằng `python -m http.server -d dist 8000`.
 
-Cách 2 - build tay rồi đưa dist/ lên Netlify/Cloudflare Pages/Vercel:
-    pip install pygame-ce pygbag
-    python tools/build_web.py           # tạo dist/ (index.html = game, admin.html = quản trị)
-    python -m http.server -d dist 8000  # chạy thử
-Kéo thả thư mục `dist/` vào Netlify Drop (hoặc đặt Publish directory = dist).
+## Hạn chế đã biết
+- `POST /api/events` công khai và chưa giới hạn tần suất, nên người ngoài có thể gửi số liệu giả vào thống kê.
+- Tải lại bản lưu giữa chừng rồi chọn lại có thể làm một lựa chọn bị đếm hai lần.
+- Render miễn phí ngủ khi lâu không dùng, lần gọi đầu chậm.

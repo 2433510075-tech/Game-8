@@ -7,3 +7,6 @@ scenarios/user/
 .env
 *.db
 .venv/
+.DS_Store
+__MACOSX/
+*.zip

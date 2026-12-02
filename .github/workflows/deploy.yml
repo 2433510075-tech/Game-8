@@ -17,16 +17,12 @@ jobs:
           python-version: "3.12"
       - run: pip install pygame-ce pygbag fastapi httpx sqlalchemy PyJWT psycopg2-binary
       - name: Kiểm tra kịch bản và test
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
         run: |
           python tools/check_scenarios.py
-          python tests/test_engine.py
-          python tests/test_server.py
-          python tests/test_leaderboard.py
-          python tests/test_analytics.py
-          python tests/test_analytics_server.py
-          python tests/test_scenarios_remote.py
-          python tests/test_scenarios_server.py
-          python tests/test_profile_server.py
+          for f in tests/test_*.py; do echo "== $f"; python "$f" || exit 1; done
       - name: Đóng gói web
         run: python tools/build_web.py
       - uses: actions/upload-pages-artifact@v3
