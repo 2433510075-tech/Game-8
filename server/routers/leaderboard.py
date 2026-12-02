@@ -10,7 +10,7 @@ Bảng runs dùng player_id dạng "u:<id>" cho người đã đăng nhập; lư
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from ..auth import get_current_user
 from ..db import get_db
 from ..models import Run, User
 from .players import RunIn
+from .scenarios import endings_of
 
 router = APIRouter(tags=["leaderboard"])
 
@@ -61,6 +62,12 @@ def _run_out(r):
 
 @router.post("/me/runs", status_code=201)
 def add_my_run(body: RunIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Chặn điểm giả: kịch bản phải có thật (có sẵn hoặc admin thêm) và hạng phải nằm trong các kết cục của nó.
+    ends = endings_of(db, body.scenario_id)
+    if ends is None:
+        raise HTTPException(status_code=404, detail="Không có kịch bản '%s' trên máy chủ" % body.scenario_id)
+    if body.ending not in ends:
+        raise HTTPException(status_code=422, detail="Kịch bản '%s' không có kết cục '%s'" % (body.scenario_id, body.ending))
     row = Run(player_id=_pid(user), scenario_id=body.scenario_id, ending=body.ending,
               empathy=body.empathy, professionalism=body.professionalism, trust=body.trust,
               created_at=datetime.now(timezone.utc))

@@ -65,6 +65,24 @@ def _check(raw):
     return (scn if rep.ok else None), rep
 
 
+def endings_of(db, sid):
+    """Tập hạng (A-D) mà kịch bản `sid` thật sự đạt được, tính cả kịch bản admin trong DB.
+    Trả về None nếu không có kịch bản đó hoặc dữ liệu trong DB bị hỏng. Dùng để chặn điểm giả ở /me/runs."""
+    b = _bundled().get(sid)
+    if b:
+        return set(b[1].info.get("grades", {}))
+    row = db.get(ScenarioRow, sid)
+    if row is None:
+        return None
+    try:
+        scn, rep = _check(json.loads(row.data))
+    except ValueError:
+        return None
+    if scn is None:
+        return None
+    return set(rep.info.get("grades", {}))
+
+
 def _fail(rep):
     return HTTPException(status_code=422, detail={
         "message": "Kịch bản chưa hợp lệ", "errors": rep.errors, "warnings": rep.warnings})

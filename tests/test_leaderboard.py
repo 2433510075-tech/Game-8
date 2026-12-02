@@ -78,6 +78,12 @@ def main():
     assert c.get("/api/leaderboard").json()["total_players"] == 3
     print("OK LB: dữ liệu sai bị từ chối, lượt ẩn danh không lên bảng")
 
+    # chống điểm giả: kịch bản không tồn tại bị từ chối, bảng xếp hạng không đổi
+    before = c.get("/api/leaderboard").json()
+    assert c.post("/api/me/runs", json=run(100, 100, 100, "A", "kich_ban_bay_ba"), headers=an).status_code == 404
+    assert c.get("/api/leaderboard").json() == before
+    print("OK LB: kịch bản không tồn tại bị từ chối (404), bảng không đổi")
+
     # tài khoản bị khóa biến khỏi bảng
     from sqlalchemy import select
     from server.db import SessionLocal

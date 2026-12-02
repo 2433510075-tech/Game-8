@@ -61,6 +61,15 @@ def main():
     assert c.get("/api/scenarios/kich_ban_moi").json()["title"] == "Kịch bản mới"
     print("OK SCENARIOS: admin thêm được, khách đọc được (danh sách, full=true, chi tiết)")
 
+    # ghi điểm cho kịch bản admin thêm (trong DB): nhận hạng hợp lệ, từ chối hạng mà kịch bản không có
+    good = r.json()["endings"][0]
+    absent = next((g for g in "ABCD" if g not in r.json()["endings"]), None)
+    body = {"scenario_id": "kich_ban_moi", "ending": good, "empathy": 50, "professionalism": 50, "trust": 50}
+    assert c.post("/api/me/runs", json=body, headers=player).status_code == 201
+    if absent:
+        assert c.post("/api/me/runs", json=dict(body, ending=absent), headers=player).status_code == 422
+    print("OK SCENARIOS: ghi điểm cho kịch bản trong DB, chặn hạng không có")
+
     # --- từ chối ---
     assert c.post(A, json=sample(), headers=admin).status_code == 409                     # trùng id trong DB
     assert c.post(A, json=sample("khach_hang_noi_gian"), headers=admin).status_code == 409  # trùng kịch bản có sẵn
