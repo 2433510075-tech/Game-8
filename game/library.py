@@ -19,6 +19,7 @@ class Library:
         self.user = user_backend if user_backend is not None else default_backend("scenarios")
         self.bundled_dir = bundled_dir or os.path.join(scenario.base_dir(), "scenarios")
         self.remote = remote          # hàm không tham số -> list dict kịch bản từ server (mục 10)
+        self.remote_ok = None         # None: chưa thử; True/False: lần tải gần nhất thành công hay không
         self._remote_items = []       # lần tải thành công gần nhất; mất mạng thì dùng lại bản này
         self._cache = {}
 
@@ -61,8 +62,9 @@ class Library:
                 got = self.remote()
                 if isinstance(got, list):
                     self._remote_items = [d for d in got if isinstance(d, dict)]
+                self.remote_ok = isinstance(got, list)
             except Exception:
-                pass
+                self.remote_ok = False
         self._cache = {}
         for source, scn in self._read_all():
             if scn.get("id") in self._cache:

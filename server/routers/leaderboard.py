@@ -3,6 +3,7 @@
 
 - POST /api/me/runs      (cần đăng nhập) ghi kết quả một lượt chơi; điểm do SERVER tính từ ending + 3 chỉ số.
 - GET  /api/me/runs      (cần đăng nhập) lịch sử các lượt của mình.
+- GET  /api/me/stats     (cần đăng nhập) hồ sơ + thống kê cá nhân: số lượt, điểm cao/trung bình, kết cục A-D, từng tình huống.
 - GET  /api/leaderboard  (công khai) mỗi người một dòng = lượt điểm cao nhất; lọc theo tình huống bằng ?scenario_id=.
 Bảng runs dùng player_id dạng "u:<id>" cho người đã đăng nhập; lượt ẩn danh (/players/{pid}/runs) KHÔNG vào bảng xếp hạng.
 """
@@ -77,6 +78,32 @@ def list_my_runs(limit: int = Query(20, ge=1, le=100), user: User = Depends(get_
                  db: Session = Depends(get_db)):
     rows = db.scalars(select(Run).where(Run.player_id == _pid(user)).order_by(Run.id.desc()).limit(limit)).all()
     return {"items": [_run_out(r) for r in rows]}
+
+
+@router.get("/me/stats")
+def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    runs = db.scalars(select(Run).where(Run.player_id == _pid(user)).order_by(Run.id)).all()
+    endings = {g: 0 for g in "ABCD"}
+    per = {}
+    for r in runs:
+        endings[r.ending] = endings.get(r.ending, 0) + 1
+        sc = _score(r)
+        cur = per.get(r.scenario_id)
+        if cur is None:
+            per[r.scenario_id] = {"scenario_id": r.scenario_id, "runs": 1, "best_score": sc, "best_ending": r.ending}
+        else:
+            cur["runs"] += 1
+            if sc > cur["best_score"]:
+                cur["best_score"], cur["best_ending"] = sc, r.ending
+    scores = [_score(r) for r in runs]
+    rows, _ = _best_per_user(db)
+    rank = next((i + 1 for i, (uid, _r, _c) in enumerate(rows) if uid == user.id), None)
+    return {"username": user.username, "role": user.role,
+            "joined_at": user.created_at.isoformat() if user.created_at else None,
+            "total_runs": len(runs), "best_score": max(scores) if scores else 0,
+            "avg_score": round(sum(scores) / len(scores), 1) if scores else 0.0,
+            "rank": rank, "total_players": len(rows), "endings": endings,
+            "scenarios": sorted(per.values(), key=lambda x: x["scenario_id"])}
 
 
 @router.get("/leaderboard")

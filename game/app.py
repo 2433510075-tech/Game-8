@@ -59,6 +59,8 @@ class Game:
         self._end_menu = ui.Button((480, 628, 300, 52), "Về menu  (Esc)")
         self.login = {"mode": "login", "user": "", "pw": "", "focus": 0, "msg": "", "busy": False, "go": False}
         self.board = {"items": [], "total": 0, "msg": "", "busy": False, "go": False, "filter": 0}
+        self.profile = {"data": None, "msg": "", "busy": False, "go": False}
+        self.lib_go = False      # đang chờ cập nhật danh sách kịch bản từ server
         self.run_result = None   # trạng thái gửi điểm ở màn tổng kết: {"msg", "ok", "pending"}
         self._build_menu()
 
@@ -68,18 +70,20 @@ class Game:
         if self.api.exists(AUTO):
             items.append(("continue", "Tiếp tục  (C)"))
         items.append(("board", "Bảng xếp hạng  (L)"))
+        if hasattr(self.api, "client") and self.api.client.logged_in:
+            items.append(("profile", "Hồ sơ của tôi  (P)"))
         if hasattr(self.api, "client"):   # chỉ có khi dùng CloudSaveAPI
             u = self.api.client.user
             items.append(("account", "Đăng xuất - %s" % u["username"] if u else "Đăng nhập để lưu online"))
         if sys.platform != "emscripten":
             items.append(("quit", "Thoát"))
         self.menu_buttons = []
-        y = 316
+        y, step = 316, (68 if len(items) <= 5 else 62)   # nhiều nút thì xích lại cho vừa màn hình
         for key, text in items:
-            b = ui.MenuButton((W // 2 - 220, y, 440, 58), text, key)
+            b = ui.MenuButton((W // 2 - 220, y, 440, 56), text, key)
             b.key = key
             self.menu_buttons.append(b)
-            y += 68
+            y += step
 
     def _menu_action(self, key):
         if key == "new":
@@ -88,6 +92,8 @@ class Game:
             self.load(AUTO)
         elif key == "board":
             self.open_board()
+        elif key == "profile":
+            self.open_profile()
         elif key == "account":
             if self.api.client.logged_in:
                 self.api.client.logout()
@@ -220,10 +226,21 @@ class Game:
 
     # ------------------------------------------------------------- thư viện
     def open_library(self):
-        self.lib_items = self.library.refresh(fetch=True)
+        self.lib_items = self.library.refresh()      # hiện ngay danh sách đang có, không chờ mạng
         self.pager.page = 0
         self._build_library()
+        self.lib_go = self.library.remote is not None   # rồi cập nhật từ server sau khi vẽ khung hình
         self.state = "library"
+
+    def _lib_run(self):
+        self.lib_go = False
+        before = {i["id"] for i in self.lib_items}
+        self.lib_items = self.library.refresh(fetch=True)
+        self._build_library()
+        if self.library.remote_ok is False:
+            self._toast("Không cập nhật được kịch bản từ server, dùng bản đã có")
+        elif {i["id"] for i in self.lib_items} - before:
+            self._toast("Có tình huống mới từ server")
 
     def _build_library(self):
         self.lib_buttons = []
@@ -321,6 +338,84 @@ class Game:
             ui.draw_text(scr, f.small, "Bạn đang chơi khách: đăng nhập từ menu để điểm của bạn lên bảng.",
                          (W // 2, 650), ui.DAY_TEAL, True)
         ui.draw_key_hints(scr, f, [("←/→", "Đổi tình huống"), ("R", "Tải lại"), ("Esc", "Về menu")], H - 44)
+
+    # ---------------------------------------------------------------- hồ sơ
+    def open_profile(self):
+        if not self.api.client.logged_in:
+            self._toast("Đăng nhập để xem hồ sơ")
+            return
+        self.profile.update(data=None, msg="", busy=True, go=True)
+        self.state = "profile"
+
+    def _profile_run(self):
+        """Gọi server (chặn vài giây) sau khi đã vẽ khung 'Đang tải'."""
+        p = self.profile
+        p["go"] = False
+        try:
+            p.update(data=self.api.client.my_stats(), msg="", busy=False)
+        except CloudError as e:
+            p.update(data=None, msg=str(e), busy=False)
+            if not self.api.client.logged_in:    # token hết hạn: client đã tự xóa token
+                self._build_menu()
+
+    def _handle_profile(self, ev):
+        if ev.type == pygame.KEYDOWN:
+            if ev.key == pygame.K_ESCAPE:
+                self._to_menu()
+            elif ev.key == pygame.K_r and not self.profile["busy"] and self.api.client.logged_in:
+                self.profile.update(data=None, msg="", busy=True, go=True)
+
+    def _scn_title(self, sid):
+        scn = self.library.get(sid)
+        return scn["title"] if scn else sid
+
+    def draw_profile(self):
+        f, scr, p = self.fonts, self.screen, self.profile
+        ui.draw_background(scr, "title")
+        ui.light_card(scr, (150, 40, 980, 640), 28)
+        ui.draw_text(scr, f.h2, "Hồ sơ của tôi", (W // 2, 84), ui.DAY_INK, True)
+        d = p["data"]
+        if p["busy"]:
+            ui.draw_text(scr, f.body, "Đang tải... lần đầu có thể mất khoảng 50 giây nếu server đang ngủ.",
+                         (W // 2, 330), ui.DAY_TEAL, True)
+        elif p["msg"]:
+            ui.draw_text(scr, f.body, p["msg"], (W // 2, 330), ui.BAD_INK, True)
+            ui.draw_text(scr, f.small, "Nhấn R để thử lại" if self.api.client.logged_in
+                         else "Hãy đăng nhập lại từ menu", (W // 2, 366), ui.DAY_MUTED, True)
+        elif d:
+            joined = (d.get("joined_at") or "")[:10]
+            who = "%s  |  %s%s" % (d["username"], "Quản trị viên" if d.get("role") == "admin" else "Người chơi",
+                                   ("  |  tham gia " + joined) if joined else "")
+            ui.draw_text(scr, f.body, who, (W // 2, 128), ui.DAY_MUTED, True)
+            kpis = [("Lượt chơi", str(d["total_runs"])), ("Điểm cao nhất", str(d["best_score"])),
+                    ("Điểm trung bình", ("%g" % d["avg_score"])),
+                    ("Hạng", ("%s/%s" % (d["rank"], d["total_players"])) if d.get("rank") else "-")]
+            x = 190
+            for label, val in kpis:
+                ui.rounded_panel(scr, (x, 160, 210, 84), ui.CARD, 255, 14, border=ui.CARD_EDGE)
+                ui.draw_text(scr, f.h2, val, (x + 105, 190), ui.DAY_INK, True)
+                ui.draw_text(scr, f.small, label, (x + 105, 226), ui.DAY_MUTED, True)
+                x += 226
+            if d["total_runs"] == 0:
+                ui.draw_text(scr, f.body, "Bạn chưa hoàn thành tình huống nào. Chơi tới kết cục để có thống kê!",
+                             (W // 2, 400), ui.DAY_MUTED, True)
+            else:
+                ui.draw_text(scr, f.name, "Kết cục đã đạt", (190, 270), ui.DAY_INK)
+                y = 304
+                for g in "ABCD":
+                    n = d["endings"].get(g, 0)
+                    ui.draw_text(scr, f.name, g, (190, y), GRADE_COLOR[g])
+                    ui.draw_progress(scr, (226, y + 6, 240, 16), 100.0 * n / d["total_runs"], GRADE_COLOR[g])
+                    ui.draw_text(scr, f.small, "%d lượt" % n, (480, y + 2), ui.DAY_MUTED)
+                    y += 44
+                ui.draw_text(scr, f.name, "Theo tình huống (điểm cao nhất)", (600, 270), ui.DAY_INK)
+                y = 304
+                for it in d["scenarios"][:6]:
+                    ui.draw_text(scr, f.small, ui.short(self._scn_title(it["scenario_id"]), 28), (600, y), ui.DAY_INK)
+                    ui.draw_text(scr, f.name, it["best_ending"], (880, y - 4), GRADE_COLOR.get(it["best_ending"], ui.DAY_INK))
+                    ui.draw_text(scr, f.small, "%d điểm  |  %d lượt" % (it["best_score"], it["runs"]), (920, y), ui.DAY_MUTED)
+                    y += 44
+        ui.draw_key_hints(scr, f, [("R", "Tải lại"), ("Esc", "Về menu")], H - 44)
 
     # --------------------------------------------------------- gửi điểm
     def _submit_run(self):
@@ -453,6 +548,8 @@ class Game:
             self._handle_login(ev)
         elif self.state == "board":
             self._handle_board(ev)
+        elif self.state == "profile":
+            self._handle_profile(ev)
         elif self.state == "play":
             self._handle_play(ev)
         elif self.state == "feedback":
@@ -480,6 +577,8 @@ class Game:
                 self._menu_action("continue")
             elif ev.key == pygame.K_l:
                 self._menu_action("board")
+            elif ev.key == pygame.K_p and any(b.key == "profile" for b in self.menu_buttons):
+                self._menu_action("profile")
 
     def _handle_library(self, ev):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -620,11 +719,14 @@ class Game:
                      "%d tình huống  |  trang %d/%d  |  ←/→ đổi trang  |  Esc: về menu" % (
                          total, self.pager.page + 1, self.pager.pages(total)),
                      W // 2, 112, ui.DAY_MUTED, alpha=175, h=34)
+        if self.lib_go:
+            ui.draw_text(self.screen, self.fonts.small, "Đang cập nhật tình huống từ server...",
+                         (W // 2, 140), ui.DAY_TEAL, True)
         mp = pygame.mouse.get_pos()
         for b in self.lib_buttons:
             it = b.item
             ui.draw_library_card(self.screen, self.fonts, tuple(b.rect), int(b.key_hint) - 1,
-                                 it["title"], it["summary"], "của bạn" if it["source"] == "user" else "",
+                                 it["title"], it["summary"], {"user": "của bạn", "server": "từ server"}.get(it["source"], ""),
                                  b.hit(mp))
         if not self.lib_buttons:
             ui.draw_text(self.screen, self.fonts.body, "Chưa có tình huống hợp lệ nào.",
@@ -785,6 +887,8 @@ class Game:
             self.draw_login()
         elif self.state == "board":
             self.draw_board()
+        elif self.state == "profile":
+            self.draw_profile()
         elif self.state == "play":
             self.draw_play(dt)
         elif self.state == "feedback":
@@ -799,7 +903,13 @@ class Game:
         pygame.display.flip()
         busy = (self.state == "board" and self.board["go"]) or \
                (self.state == "end" and self.run_result and self.run_result.get("go")) or \
-               (self.state == "login" and self.login["go"])
+               (self.state == "login" and self.login["go"]) or \
+               (self.state == "profile" and self.profile["go"]) or \
+               (self.state == "library" and self.lib_go)
+        if self.state == "profile" and self.profile["go"]:
+            self._profile_run()
+        if self.state == "library" and self.lib_go:
+            self._lib_run()
         if self.state == "board" and self.board["go"]:
             self._board_run()
         if self.state == "end" and self.run_result and self.run_result.get("go"):

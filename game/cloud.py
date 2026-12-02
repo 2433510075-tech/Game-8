@@ -105,6 +105,11 @@ class CloudClient:
             "trust": int(stats.get("trust", 0))})
         return js
 
+    def my_stats(self):
+        """Hồ sơ + thống kê cá nhân (cần đăng nhập)."""
+        _, js = self._call("GET", "/me/stats")
+        return js
+
     def leaderboard(self, scenario_id=None, limit=10):
         """Bảng xếp hạng công khai, không cần đăng nhập."""
         path = "/leaderboard?limit=%d" % limit
