@@ -176,5 +176,24 @@ def main():
     print("OK CLOUD: gửi điểm, xem bảng xếp hạng khi chưa đăng nhập, mất mạng báo lỗi")
 
 
+def test_wake():
+    """Lỗi 3: ping /health bất đồng bộ để đánh thức server, không chặn game, không đụng mạng khi test."""
+    from game import cloud
+    calls = []
+    real = cloud._ping_async
+    cloud._ping_async = calls.append
+    try:
+        c = cloud.CloudClient("http://x/api")                 # transport mặc định = thật
+        assert c.wake(now=0) is True and calls == ["http://x/api/health"]
+        assert c.wake(now=10) is False and len(calls) == 1      # chưa tới hạn thì không ping lại
+        assert c.wake(now=cloud.WAKE_EVERY + 1) is True and len(calls) == 2
+        fake = cloud.CloudClient("http://x/api", lambda *a, **k: (200, "{}"))   # transport giả (test)
+        assert fake.wake(now=0) is False and len(calls) == 2
+    finally:
+        cloud._ping_async = real
+    print("OK CLOUD: ping /health bất đồng bộ lúc khởi động, định kỳ 10 phút, test không đụng mạng")
+
+
 if __name__ == "__main__":
     main()
+    test_wake()

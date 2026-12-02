@@ -62,7 +62,14 @@ class Game:
         self.profile = {"data": None, "msg": "", "busy": False, "go": False}
         self.lib_go = False      # đang chờ cập nhật danh sách kịch bản từ server
         self.run_result = None   # trạng thái gửi điểm ở màn tổng kết: {"msg", "ok", "pending"}
+        self._wake()   # đánh thức máy chủ ngay khi mở game, để lúc cần dùng không phải chờ
         self._build_menu()
+
+    def _wake(self):
+        """Ping /health bất đồng bộ (tự giới hạn 10 phút/lần). Client giả trong test không có hàm này thì bỏ qua."""
+        wake = getattr(getattr(self.api, "client", None), "wake", None)
+        if wake is not None:
+            wake()
 
     # ------------------------------------------------------------------ menu
     def _build_menu(self):
@@ -876,6 +883,7 @@ class Game:
     def tick(self, dt):
         """Một khung hình (tách riêng để test/xuất ảnh headless)."""
         self.t += dt
+        self._wake()
         for ev in pygame.event.get():
             self.handle(ev)
         self._update_hud(dt)
