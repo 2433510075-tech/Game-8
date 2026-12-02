@@ -38,13 +38,24 @@ admin_router = APIRouter(prefix="/admin/scenarios", tags=["scenarios-admin"],
 MAX_BYTES = 500_000      # kịch bản dài nhất hiện có chỉ vài chục KB
 
 
-def _bundled():
+def _bundled_load():
     """{id: (scn, report)} của kịch bản có sẵn; không đụng thư mục scenarios/user của máy chơi."""
     lib = Library(user_backend=MemoryBackend())
     out = {}
     for it in lib.list():
         out[it["id"]] = (lib.get(it["id"]), lib._cache[it["id"]][2])
     return out
+
+
+_BUNDLED = None
+
+
+def _bundled():
+    """Kịch bản có sẵn là file tĩnh nên chỉ đọc và mô phỏng một lần cho tới khi server khởi động lại."""
+    global _BUNDLED
+    if _BUNDLED is None:
+        _BUNDLED = _bundled_load()
+    return _BUNDLED
 
 
 def _check(raw):
@@ -83,6 +94,20 @@ def endings_of(db, sid):
     return set(rep.info.get("grades", {}))
 
 
+_CHECK_CACHE = {}
+
+
+def _check_cached(data):
+    """Như _check(json.loads(data)) nhưng nhớ kết quả theo đúng nội dung JSON, nên sửa kịch bản thì tự tính lại."""
+    hit = _CHECK_CACHE.get(data)
+    if hit is None:
+        hit = _check(json.loads(data))
+        if len(_CHECK_CACHE) >= 64:
+            _CHECK_CACHE.clear()
+        _CHECK_CACHE[data] = hit
+    return hit
+
+
 def _fail(rep):
     return HTTPException(status_code=422, detail={
         "message": "Kịch bản chưa hợp lệ", "errors": rep.errors, "warnings": rep.warnings})
@@ -105,8 +130,7 @@ def _db_items(db, with_data=False, skip=()):
         if row.id in skip:
             continue
         try:
-            raw = json.loads(row.data)
-            scn, rep = _check(raw)
+            scn, rep = _check_cached(row.data)
         except ValueError:
             continue
         if scn is None:        # dữ liệu hỏng trong DB: không đưa cho người chơi
@@ -132,7 +156,7 @@ def get_scenario(sid: str, db: Session = Depends(get_db)):
     row = db.get(ScenarioRow, sid)
     if row is not None:
         try:
-            scn, _ = _check(json.loads(row.data))
+            scn, _ = _check_cached(row.data)
         except ValueError:
             scn = None
         if scn is not None:

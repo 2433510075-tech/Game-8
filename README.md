@@ -89,6 +89,7 @@ Chạy backend riêng:
 - Hạng tính theo chỉ số thấp nhất trong ba chỉ số: A từ 85 đến 100, B từ 70 đến 84, C từ 40 đến 69, D từ 0 đến 39.
 - Server chặn điểm giả ở `POST /api/me/runs`: kịch bản phải có trên máy chủ (404), hạng phải có trong kịch bản đó và mỗi chỉ số không được vượt mức cao nhất mà kịch bản đạt được ở hạng đó (422). Mức trần tự tính từ file JSON kịch bản (`game/ceiling.py`), nên sửa điểm trong kịch bản thì trần tự cập nhật.
 - Giới hạn đã biết: điểm do game gửi lên, nên người cố tình vẫn có thể gửi đúng bộ chỉ số của một đường chơi hợp lệ mà chưa thật sự chơi. Cách này chỉ chặn các giá trị mà kịch bản không thể tạo ra.
+- Giới hạn đã biết: `/api/events` và `/api/players/*` (ẩn danh) không giới hạn số lần gọi, nên spam có thể làm sai số liệu analytics. Chưa xử lý vì phạm vi đồ án; hướng sửa là giới hạn tốc độ theo IP.
 
 ## Thêm tình huống mới
 - Web: đăng nhập `admin.html` > dán hoặc tải JSON > Kiểm tra > "Lưu lên server". Kịch bản có sẵn là chỉ đọc; bấm "Nhân bản" rồi đổi `id` để làm bản của mình. Mẫu: `scenarios/examples/demo_them_moi.json`.
