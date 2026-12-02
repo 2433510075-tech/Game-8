@@ -708,7 +708,7 @@ class Game:
         ui.draw_text(self.screen, self.fonts.h2, "Với Nhánh Hậu Quả", (W // 2, 212), ui.DAY_ORANGE, True)
         pygame.draw.line(self.screen, ui.DAY_INK, (W // 2 - 180, 252), (W // 2 + 180, 252), 2)
         ui.draw_text(self.screen, self.fonts.small,
-                     "Nhóm 10 - Game 8",
+                     "Nhóm 8 - Game 8",
                      (W // 2, 282), ui.DAY_MUTED, True)
         mp = pygame.mouse.get_pos()
         for b in self.menu_buttons:

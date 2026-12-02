@@ -1,4 +1,4 @@
-# Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả (Nhóm 10 - Game 8)
+# Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả (Nhóm 8 - Game 8)
 
 Visual novel Pygame về giao tiếp công sở: mỗi lựa chọn ảnh hưởng 3 chỉ số (đồng cảm, chuyên nghiệp, tin tưởng) và dẫn tới kết cục A-D. Chạy trên web (pygbag) và trên máy tính; có đăng nhập, phân quyền, bảng xếp hạng, thống kê và trang quản trị.
 
