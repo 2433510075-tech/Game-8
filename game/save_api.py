@@ -93,16 +93,18 @@ class LocalStorageBackend:
 
 
 def default_backend(kind="saves"):
-    """kind: 'saves' (tiến độ) hoặc 'scenarios' (kịch bản người dùng thêm)."""
+    """kind: 'saves' (tiến độ), 'scenarios' (kịch bản người dùng thêm) hoặc 'meta' (id người chơi ẩn danh)."""
     if sys.platform == "emscripten":
         try:
-            return LocalStorageBackend(PREFIX + ("scn." if kind == "scenarios" else "saves."))
+            return LocalStorageBackend(PREFIX + {"scenarios": "scn.", "meta": "meta."}.get(kind, "saves."))
         except Exception:
             return MemoryBackend()
     try:
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         if kind == "scenarios":
             return FileBackend(os.path.join(base, "scenarios", "user"))
+        if kind == "meta":
+            return FileBackend(os.path.join(base, "saves", "meta"))
         return FileBackend()
     except OSError:
         return MemoryBackend()

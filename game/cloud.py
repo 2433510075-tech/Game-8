@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from .save_api import SaveAPI
 
 API_URL = "https://game8-api-rvvy.onrender.com/api"
+EVENTS_TIMEOUT = 3   # giây, riêng cho analytics
 TIMEOUT = 8   # giây; Render miễn phí có thể ngủ nên lần gọi đầu hơi lâu
 
 
@@ -51,13 +52,16 @@ class CloudClient:
     def logged_in(self):
         return self.token is not None
 
-    def _call(self, method, path, data=None, auth=True):
+    def _call(self, method, path, data=None, auth=True, timeout=None):
         headers = {"Content-Type": "application/json"}
         if auth and self.token:
             headers["Authorization"] = "Bearer " + self.token
         body = json.dumps(data, ensure_ascii=False) if data is not None else None
         try:
-            status, text = self.transport(method, self.base + path, headers, body)
+            if timeout is None:
+                status, text = self.transport(method, self.base + path, headers, body)
+            else:
+                status, text = self.transport(method, self.base + path, headers, body, timeout=timeout)
         except Exception:
             raise CloudError("Không kết nối được máy chủ")
         try:
@@ -121,6 +125,10 @@ class CloudClient:
 
     def delete_save(self, slot):
         self._call("DELETE", "/me/saves/" + slot)
+
+    def send_events(self, events, player_id):
+        """Mục 9: gửi lô sự kiện chơi. Timeout ngắn vì analytics không được làm game đứng lâu."""
+        self._call("POST", "/events", {"player_id": player_id, "events": events}, timeout=EVENTS_TIMEOUT)
 
 
 def _ts(iso):

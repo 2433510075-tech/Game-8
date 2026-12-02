@@ -6,10 +6,11 @@ import sys
 import pygame
 
 from . import analysis, ui
+from .analytics import Tracker
 from .engine import StoryEngine, DeadNodeError
 from .library import Library
 from .cloud import CloudError, CloudSaveAPI
-from .save_api import SaveAPI
+from .save_api import MemoryBackend, SaveAPI, default_backend
 from .scoring import compute_score
 from .ui import W, H, WHITE
 
@@ -19,7 +20,7 @@ GRADE_COLOR = {"A": (110, 214, 140), "B": (130, 190, 255), "C": (255, 196, 84), 
 
 
 class Game:
-    def __init__(self, library=None, api=None):
+    def __init__(self, library=None, api=None, tracker=None):
         pygame.init()
         pygame.display.set_caption("Game Visual Novel Rèn Giao Tiếp Công Sở Với Nhánh Hậu Quả")
         self.screen = pygame.display.set_mode((W, H))
@@ -27,6 +28,11 @@ class Game:
         self.fonts = ui.Fonts()
         self.library = library or Library()
         self.api = api or CloudSaveAPI()
+        if tracker is None:   # api được truyền vào (test, xuất ảnh) thì không ghi id ra đĩa
+            tracker = Tracker(getattr(self.api, "client", None),
+                              default_backend("meta") if api is None else MemoryBackend())
+        self.tracker = tracker
+        self._flush_due = False
         self.scn = None
         self.engine = None
         self.state = "menu"
@@ -342,6 +348,7 @@ class Game:
         self.engine = StoryEngine(scn)
         self.api.delete(AUTO)
         self.cur_id = None
+        self.tracker.start(sid)
         self._after_move()
         if not self.engine.is_end:
             self.state = "play"
@@ -387,9 +394,18 @@ class Game:
         if self.engine.is_end:
             self.state = "end"
             if save:   # vừa chơi tới kết cục (không phải tải bản lưu)
+                self._log_ending()
                 self.run_result = {"msg": "Đang gửi điểm...", "ok": False, "pending": True, "go": True}
             self.analysis = analysis.analyze(self.engine.stats, self.scn["stats"], self.engine.history,
                                              (self.scn.get("analysis") or {}).get("comments"))
+
+    def _log_ending(self):
+        """Analytics: ghi kết cục (chỉ khi vừa chơi tới, không tính khi tải bản lưu đã xong)."""
+        n = self.engine.node
+        grade = str(n.get("grade", "")).upper()
+        if grade in ("A", "B", "C", "D"):
+            self.tracker.ending(self.scn["id"], n["id"], grade)
+            self._flush_due = True   # gửi sau khi vẽ màn kết thúc, người chơi không phải chờ
 
     def _click_or_key_advance(self):
         n = self.engine.node
@@ -403,7 +419,9 @@ class Game:
         self._after_move()
 
     def _pick(self, idx):
+        node_id = self.engine.node["id"]
         res = self.engine.choose(idx)
+        self.tracker.choice(self.scn["id"], node_id, idx)
         self.feedback = res
         self._after_move()
         self.state = "feedback" if not self.engine.is_end else "end"
@@ -439,6 +457,7 @@ class Game:
             self._handle_end(ev)
 
     def _to_menu(self):
+        self._flush_due = self._flush_due or bool(self.tracker.buffer)
         self._build_menu()
         self.state = "menu"
 
@@ -772,15 +791,22 @@ class Game:
             ui.light_card(self.screen, (W // 2 - tw // 2, H - 72, tw, 44), 22)
             ui.draw_text(self.screen, self.fonts.small, self.toast, (W // 2, H - 50), ui.DAY_INK, True)
         pygame.display.flip()
+        busy = (self.state == "board" and self.board["go"]) or \
+               (self.state == "end" and self.run_result and self.run_result.get("go")) or \
+               (self.state == "login" and self.login["go"])
         if self.state == "board" and self.board["go"]:
             self._board_run()
         if self.state == "end" and self.run_result and self.run_result.get("go"):
             self._submit_run()
         if self.state == "login" and self.login["go"]:
             self._login_run()   # sau flip để người chơi thấy dòng "Đang kết nối" trước khi chờ server
+        if not busy and (self._flush_due or self.tracker.should_flush):
+            self._flush_due = False
+            self.tracker.flush()   # analytics: sau flip và không cùng khung hình với lệnh gọi server khác
 
     async def run(self):
         while self.running:
             self.tick(self.clock.tick(60) / 1000.0)
             await asyncio.sleep(0)   # bắt buộc để pygbag không treo trình duyệt
+        self.tracker.flush()
         pygame.quit()
