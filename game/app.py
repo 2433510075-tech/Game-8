@@ -11,7 +11,6 @@ from .engine import StoryEngine, DeadNodeError
 from .library import Library
 from .cloud import CloudError, CloudSaveAPI
 from .save_api import MemoryBackend, SaveAPI, default_backend
-from .scoring import compute_score
 from .ui import W, H, WHITE
 
 AUTO = "auto"
@@ -311,12 +310,13 @@ class Game:
         scn = self.library.get(sid) if sid else None
         ui.pill_text(scr, f.small, "←/→ đổi:  " + (scn["title"] if scn else "Tất cả tình huống"),
                      W // 2, 130, ui.DAY_MUTED, alpha=175, h=34)
-        ui.draw_text(scr, f.small, "Điểm = tổng 3 chỉ số + thưởng kết cục (A +60, B +40, C +20). Tối đa 360.",
+        ui.draw_text(scr, f.small, ("Điểm = trung bình 3 chỉ số của lượt tốt nhất (0-100). Bằng điểm: ít lượt hơn xếp trên."
+                                    if scn else "Điểm tổng = cộng điểm tốt nhất của từng tình huống (mỗi tình huống tối đa 100)."),
                      (W // 2, 168), ui.DAY_MUTED, True)
         top = 196
         ui.draw_text(scr, f.small, "Hạng", (190, top), ui.DAY_MUTED)
         ui.draw_text(scr, f.small, "Người chơi", (270, top), ui.DAY_MUTED)
-        ui.draw_text(scr, f.small, "Kết cục", (790, top), ui.DAY_MUTED)
+        ui.draw_text(scr, f.small, "Kết cục" if scn else "Tình huống", (790, top), ui.DAY_MUTED)
         ui.draw_text(scr, f.small, "Điểm", (900, top), ui.DAY_MUTED)
         ui.draw_text(scr, f.small, "Lượt", (1010, top), ui.DAY_MUTED)
         me = (self.api.client.user or {}).get("username")
@@ -328,8 +328,12 @@ class Game:
             ui.draw_text(scr, f.name, "#%d" % it["rank"], (190, y + 6), ui.DAY_INK)
             ui.draw_text(scr, f.body, ui.short(it["username"] + ("  (bạn)" if mine else ""), 30),
                          (270, y + 6), ui.DAY_INK)
-            ui.draw_text(scr, f.name, it["ending"], (810, y + 6), GRADE_COLOR.get(it["ending"], ui.DAY_INK))
-            ui.draw_text(scr, f.name, str(it["score"]), (900, y + 6), ui.DAY_INK)
+            if it.get("ending"):
+                ui.draw_text(scr, f.name, it["ending"], (810, y + 6), GRADE_COLOR.get(it["ending"], ui.DAY_INK))
+            else:
+                ui.draw_text(scr, f.small, "%d/%d" % (it.get("scenarios_played", 0), max(len(flt) - 1, 1)),
+                             (806, y + 10), ui.DAY_MUTED)
+            ui.draw_text(scr, f.name, "%g" % it["score"], (900, y + 6), ui.DAY_INK)
             ui.draw_text(scr, f.small, str(it["runs"]), (1020, y + 10), ui.DAY_MUTED)
             y += 46
         if b["busy"]:
@@ -394,7 +398,7 @@ class Game:
             who = "%s  |  %s%s" % (d["username"], "Quản trị viên" if d.get("role") == "admin" else "Người chơi",
                                    ("  |  tham gia " + joined) if joined else "")
             ui.draw_text(scr, f.body, who, (W // 2, 128), ui.DAY_MUTED, True)
-            kpis = [("Lượt chơi", str(d["total_runs"])), ("Điểm cao nhất", str(d["best_score"])),
+            kpis = [("Lượt chơi", str(d["total_runs"])), ("Điểm cao nhất", "%g" % d["best_score"]),
                     ("Điểm trung bình", ("%g" % d["avg_score"])),
                     ("Hạng", ("%s/%s" % (d["rank"], d["total_players"])) if d.get("rank") else "-")]
             x = 190
@@ -420,7 +424,7 @@ class Game:
                 for it in d["scenarios"][:6]:
                     ui.draw_text(scr, f.small, ui.short(self._scn_title(it["scenario_id"]), 28), (600, y), ui.DAY_INK)
                     ui.draw_text(scr, f.name, it["best_ending"], (880, y - 4), GRADE_COLOR.get(it["best_ending"], ui.DAY_INK))
-                    ui.draw_text(scr, f.small, "%d điểm  |  %d lượt" % (it["best_score"], it["runs"]), (920, y), ui.DAY_MUTED)
+                    ui.draw_text(scr, f.small, "%g điểm  |  %d lượt" % (it["best_score"], it["runs"]), (920, y), ui.DAY_MUTED)
                     y += 44
         ui.draw_key_hints(scr, f, [("R", "Tải lại"), ("Esc", "Về menu")], H - 44)
 
@@ -439,7 +443,7 @@ class Game:
             return
         extra = "  Kỷ lục mới của bạn!" if js.get("personal_best") else ""
         rr.update(pending=False, ok=True, score=js["score"],
-                  msg="Điểm %d  |  Hạng %s/%s  (L ở menu để xem bảng)%s" % (
+                  msg="Điểm %g  |  Hạng %s/%s  (L ở menu để xem bảng)%s" % (
                       js["score"], js.get("rank") or "?", js.get("total_players") or "?", extra))
 
     # ------------------------------------------------------------- điều khiển

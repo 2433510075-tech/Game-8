@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
 """Mục 8: ghi điểm theo tài khoản đăng nhập và bảng xếp hạng.
 
-- POST /api/me/runs      (cần đăng nhập) ghi kết quả một lượt chơi; điểm do SERVER tính từ ending + 3 chỉ số.
+- POST /api/me/runs      (cần đăng nhập) ghi kết quả một lượt chơi; điểm do SERVER tính = trung bình 3 chỉ số (0-100).
 - GET  /api/me/runs      (cần đăng nhập) lịch sử các lượt của mình.
 - GET  /api/me/stats     (cần đăng nhập) hồ sơ + thống kê cá nhân: số lượt, điểm cao/trung bình, kết cục A-D, từng tình huống.
-- GET  /api/leaderboard  (công khai) mỗi người một dòng = lượt điểm cao nhất; lọc theo tình huống bằng ?scenario_id=.
+- GET  /api/leaderboard  (công khai) không lọc = bảng tổng (cộng điểm tốt nhất của từng tình huống); lọc bằng ?scenario_id= = bảng của tình huống đó.
 Bảng runs dùng player_id dạng "u:<id>" cho người đã đăng nhập; lượt ẩn danh (/players/{pid}/runs) KHÔNG vào bảng xếp hạng.
 """
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from game.scoring import compute_score
+from game.scoring import compute_score, rank_users
 
 from ..auth import get_current_user
 from ..db import get_db
@@ -31,27 +32,29 @@ def _pid(user):
 
 
 def _score(r):
-    return compute_score(r.ending, r.empathy, r.professionalism, r.trust)
+    return compute_score(r.empathy, r.professionalism, r.trust)
 
 
 def _best_per_user(db, scenario_id=None):
-    """Trả về list (user_id, run_tốt_nhất, số_lượt), đã sắp xếp: điểm cao trước, bằng điểm thì ai đạt sớm hơn xếp trên.
+    """Trả về (rows, users). rows đã xếp hạng theo game.scoring.rank_users:
+    điểm cao trước; bằng điểm thì ít lượt chơi hơn trên; vẫn bằng thì ai đạt trước trên.
+    Không lọc scenario_id = bảng tổng (cộng điểm tốt nhất của từng tình huống).
     Chỉ tính tài khoản còn hoạt động (người bị khóa không nằm trên bảng)."""
     q = select(Run).where(Run.player_id.like("u:%"))
     if scenario_id:
         q = q.where(Run.scenario_id == scenario_id)
-    best, count = {}, {}
+    runs = []
     for r in db.scalars(q.order_by(Run.id)):
         try:
             uid = int(r.player_id[2:])
         except ValueError:
             continue
-        count[uid] = count.get(uid, 0) + 1
-        if uid not in best or _score(r) > _score(best[uid]):   # bằng điểm thì giữ lượt cũ hơn
-            best[uid] = r
-    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(list(best) or [0])))}
-    rows = [(uid, r, count[uid]) for uid, r in best.items() if uid in users and users[uid].is_active]
-    rows.sort(key=lambda x: (-_score(x[1]), x[1].id))
+        runs.append(SimpleNamespace(id=r.id, user_id=uid, scenario_id=r.scenario_id, empathy=r.empathy,
+                                    professionalism=r.professionalism, trust=r.trust, run=r))
+    ranked = rank_users(runs, scenario_id)
+    ids = [x["user_id"] for x in ranked]
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids or [0])))}
+    rows = [x for x in ranked if x["user_id"] in users and users[x["user_id"]].is_active]
     return rows, users
 
 
@@ -76,10 +79,10 @@ def add_my_run(body: RunIn, user: User = Depends(get_current_user), db: Session 
     db.add(row)
     db.commit()
     rows, _ = _best_per_user(db, body.scenario_id)
-    rank = next((i + 1 for i, (uid, _r, _c) in enumerate(rows) if uid == user.id), None)
-    best = max((x for x in rows if x[0] == user.id), key=lambda x: _score(x[1]), default=None)
+    rank = next((i + 1 for i, x in enumerate(rows) if x["user_id"] == user.id), None)
+    mine = next((x for x in rows if x["user_id"] == user.id), None)
     return {"id": row.id, "score": _score(row), "rank": rank, "total_players": len(rows),
-            "personal_best": best is not None and best[1].id == row.id}
+            "personal_best": mine is not None and mine["best"][body.scenario_id].id == row.id}
 
 
 @router.get("/me/runs")
@@ -106,8 +109,9 @@ def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_d
                 cur["best_score"], cur["best_ending"] = sc, r.ending
     scores = [_score(r) for r in runs]
     rows, _ = _best_per_user(db)
-    rank = next((i + 1 for i, (uid, _r, _c) in enumerate(rows) if uid == user.id), None)
-    return {"username": user.username, "role": user.role,
+    rank = next((i + 1 for i, x in enumerate(rows) if x["user_id"] == user.id), None)
+    total_score = round(sum(v["best_score"] for v in per.values()), 1)
+    return {"username": user.username, "role": user.role, "total_score": total_score,
             "joined_at": user.created_at.isoformat() if user.created_at else None,
             "total_runs": len(runs), "best_score": max(scores) if scores else 0,
             "avg_score": round(sum(scores) / len(scores), 1) if scores else 0.0,
@@ -119,7 +123,12 @@ def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_d
 def leaderboard(scenario_id: Optional[str] = Query(None, max_length=64), limit: int = Query(10, ge=1, le=100),
                 db: Session = Depends(get_db)):
     rows, users = _best_per_user(db, scenario_id)
-    items = [{"rank": i + 1, "username": users[uid].username, "score": _score(r), "ending": r.ending,
-              "scenario_id": r.scenario_id, "runs": n, "created_at": r.created_at.isoformat()}
-             for i, (uid, r, n) in enumerate(rows[:limit])]
+    items = []
+    for i, x in enumerate(rows[:limit]):
+        one = next(iter(x["best"].values())).run if scenario_id else None     # bảng theo tình huống: lượt tốt nhất
+        last = max((b.run for b in x["best"].values()), key=lambda r: r.id)  # lượt đạt kết quả hiện tại
+        items.append({"rank": i + 1, "username": users[x["user_id"]].username, "score": x["score"],
+                      "ending": one.ending if one else None, "scenario_id": scenario_id,
+                      "scenarios_played": len(x["best"]), "runs": x["runs"],
+                      "created_at": last.created_at.isoformat()})
     return {"scenario_id": scenario_id, "total_players": len(rows), "items": items}

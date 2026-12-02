@@ -81,7 +81,15 @@ Chạy backend riêng:
 | Quản lý user | `GET/PATCH/DELETE /api/admin/users[/{id}]` | admin |
 | Ẩn danh (cũ) | `/api/players/{pid}/saves`, `/api/players/{pid}/runs` | công khai, không lên bảng xếp hạng |
 
-Điểm do server tính = empathy + professionalism + trust + thưởng kết cục (A 60, B 40, C 20, D 0), tối đa 360. Mỗi người một dòng trên bảng xếp hạng, lấy lượt điểm cao nhất.
+Điểm do server tính (`game/scoring.py`). Cách tính xem mục "Điểm và bảng xếp hạng" bên dưới.
+
+## Điểm và bảng xếp hạng
+- Điểm một lượt = trung bình 3 chỉ số, thang 0-100, làm tròn 1 chữ số thập phân. Hạng A-D không cộng thêm vào điểm vì đã do chỉ số quyết định.
+- Bảng theo tình huống: mỗi người một dòng, lấy lượt có điểm cao nhất của tình huống đó.
+- Bảng tổng: mỗi người lấy điểm tốt nhất của từng tình huống rồi cộng lại. Hiện có 4 tình huống nên tối đa 400; thêm tình huống thì mức tối đa tăng thêm 100 mỗi tình huống.
+- Bằng điểm: ai chơi ít lượt hơn xếp trên; vẫn bằng thì ai đạt kết quả đó trước xếp trên. Người bị khóa tài khoản không nằm trên bảng.
+- Điểm không lưu trong database mà tính lại từ ba chỉ số mỗi lần đọc, nên đổi công thức không cần di chuyển dữ liệu cũ.
+- `GET /api/me/stats` có thêm `total_score` (tổng điểm tốt nhất từng tình huống, cùng thang với bảng tổng).
 
 ## Chấm điểm và hạng
 - Mỗi chỉ số (đồng cảm, chuyên nghiệp, tin tưởng) bắt đầu ở 50 và luôn nằm trong 0-100.

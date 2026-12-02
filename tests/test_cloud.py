@@ -41,7 +41,7 @@ class FakeServer:
         if path.startswith("/leaderboard"):
             best = {}
             for u, sid, end, e, p, t in self.runs:
-                sc = e + p + t + {"A": 60, "B": 40, "C": 20, "D": 0}[end]
+                sc = round((e + p + t) / 3.0, 1)
                 if sc > best.get(u, (-1,))[0]:
                     best[u] = (sc, end, sid)
             rows = sorted(best.items(), key=lambda kv: -kv[1][0])
@@ -55,7 +55,7 @@ class FakeServer:
         if path == "/me/runs" and method == "POST":
             self.runs.append((user, data["scenario_id"], data["ending"], data["empathy"],
                               data["professionalism"], data["trust"]))
-            sc = data["empathy"] + data["professionalism"] + data["trust"] + {"A": 60, "B": 40, "C": 20, "D": 0}[data["ending"]]
+            sc = round((data["empathy"] + data["professionalism"] + data["trust"]) / 3.0, 1)
             return 201, json.dumps({"id": len(self.runs), "score": sc, "rank": 1, "total_players": 1, "personal_best": True})
         if path == "/me/saves" and method == "GET":
             items = [{"slot": s, "updated_at": v[1]} for (u, s), v in sorted(self.saves.items()) if u == user]
@@ -158,7 +158,7 @@ def main():
     from game.scoring import compute_score
     api.client.login("an", "matkhau123")
     res = api.client.post_run("ngay_dau_di_lam", "B", {"empathy": 50, "professionalism": 60, "trust": 70})
-    assert res["score"] == compute_score("B", 50, 60, 70) == 220 and res["rank"] == 1
+    assert res["score"] == compute_score(50, 60, 70) == 60 and res["rank"] == 1
     guest = make(srv)
     try:
         guest.client.post_run("x", "A", {})
@@ -166,7 +166,7 @@ def main():
     except CloudError as e:
         assert "Chưa đăng nhập" in str(e)
     lb = guest.client.leaderboard()          # xem bảng không cần đăng nhập
-    assert lb["items"][0]["username"] == "an" and lb["items"][0]["score"] == 220
+    assert lb["items"][0]["username"] == "an" and lb["items"][0]["score"] == 60
     srv.down = True
     try:
         api.client.post_run("x", "A", {"empathy": 1, "professionalism": 1, "trust": 1})
