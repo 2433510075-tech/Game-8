@@ -102,9 +102,9 @@
     {
      "text": "Đợi anh Dũng nói xong, Minh nhẹ nhàng bổ sung: \"Em xin bổ sung phần phân khúc khách mới em đã làm cùng anh Dũng, nếu giám đốc cần em giải thích chi tiết hơn ạ.\"",
      "effects": {
-      "empathy": 3,
-      "professionalism": 10,
-      "trust": 6
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "spoke_up": true
@@ -115,8 +115,9 @@
     {
      "text": "Ngồi im, chỉ cười gượng.",
      "effects": {
-      "professionalism": -4,
-      "trust": -2
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
      },
      "flags": {
       "silent": true
@@ -127,9 +128,9 @@
     {
      "text": "Ngắt lời: \"Anh Dũng, phần này em làm chứ có phải anh đâu!\"",
      "effects": {
-      "empathy": -10,
-      "professionalism": -12,
-      "trust": -4
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "outburst": true
@@ -183,9 +184,9 @@
     {
      "text": "Hẹn riêng: \"Anh Dũng, em muốn trao đổi chút về buổi họp. Em thấy phần phân tích em làm chưa được nhắc tên, lần sau mình thống nhất cách giới thiệu đóng góp được không anh?\"",
      "effects": {
-      "empathy": 4,
-      "professionalism": 10,
-      "trust": 8
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "talked_direct": true
@@ -196,9 +197,9 @@
     {
      "text": "Nhắn cho Mai kể lể: \"Anh Dũng lại nhận công của mình, chán thật.\"",
      "effects": {
-      "empathy": -2,
-      "professionalism": -9,
-      "trust": -6
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
      },
      "flags": {
       "complained_peer": true
@@ -209,9 +210,9 @@
     {
      "text": "Gửi anh Dũng email gay gắt, đồng gửi cả nhóm: \"Anh cần ghi rõ ai làm phần nào.\"",
      "effects": {
-      "empathy": -10,
-      "professionalism": -12,
-      "trust": -8
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "public_mail": true
@@ -322,9 +323,9 @@
     {
      "text": "\"Em trình bày sự việc để chị nắm: em làm phần phân khúc và biểu đồ, có lịch sử file chung làm bằng chứng. Em đã trao đổi với anh Dũng để thống nhất cách ghi tên lần sau.\"",
      "effects": {
-      "empathy": 2,
-      "professionalism": 10,
-      "trust": 8
+      "empathy": 18,
+      "professionalism": 18,
+      "trust": 18
      },
      "flags": {
       "reported_facts": true
@@ -335,8 +336,9 @@
     {
      "text": "\"Em không biết ạ, chị hỏi anh Dũng đi.\"",
      "effects": {
-      "professionalism": -6,
-      "trust": -6
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "evaded": true
@@ -347,9 +349,9 @@
     {
      "text": "\"Anh Dũng toàn nhận công của em, cả nhóm ai cũng biết. Anh ấy không đáng làm trưởng dự án.\"",
      "effects": {
-      "empathy": -8,
-      "professionalism": -10,
-      "trust": -8
+      "empathy": -18,
+      "professionalism": -18,
+      "trust": -18
      },
      "flags": {
       "accused": true
@@ -370,76 +372,63 @@
    "rules": [
     {
      "if": {
-      "flags": {
-       "public_mail": true,
-       "accused": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "outburst": true,
-       "accused": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "outburst": true,
-       "public_mail": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "accused": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "public_mail": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "outburst": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "talked_direct": true,
-       "reported_facts": true
-      },
       "stats": {
-       "trust": [
+       "empathy": [
         ">=",
-        62
+        85
        ],
        "professionalism": [
         ">=",
-        68
+        85
+       ],
+       "trust": [
+        ">=",
+        85
        ]
       }
      },
      "to": "end_a_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        70
+       ],
+       "professionalism": [
+        ">=",
+        70
+       ],
+       "trust": [
+        ">=",
+        70
+       ]
+      }
+     },
+     "to": "end_b_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        40
+       ],
+       "professionalism": [
+        ">=",
+        40
+       ],
+       "trust": [
+        ">=",
+        40
+       ]
+      }
+     },
+     "to": "end_c_1"
     }
    ],
-   "default": "end_b_1"
+   "default": "end_d_1"
   },
   {
    "id": "end_a_1",

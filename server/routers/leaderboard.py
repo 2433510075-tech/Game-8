@@ -18,6 +18,7 @@ from game.scoring import compute_score
 
 from ..auth import get_current_user
 from ..db import get_db
+from ..run_guard import check_run
 from ..models import Run, User
 from .players import RunIn
 from .scenarios import endings_of
@@ -62,6 +63,7 @@ def _run_out(r):
 
 @router.post("/me/runs", status_code=201)
 def add_my_run(body: RunIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_run(db, body)
     # Chặn điểm giả: kịch bản phải có thật (có sẵn hoặc admin thêm) và hạng phải nằm trong các kết cục của nó.
     ends = endings_of(db, body.scenario_id)
     if ends is None:

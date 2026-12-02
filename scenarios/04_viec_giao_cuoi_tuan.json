@@ -74,9 +74,9 @@
     {
      "text": "\"Dạ anh, tối nay và Chủ nhật em có việc gia đình. Em xin gửi anh bản khung các phần chính trước 21 giờ Chủ nhật để anh góp ý, bản hoàn chỉnh trước 8 giờ sáng thứ Hai. Anh thấy ổn không ạ?\"",
      "effects": {
-      "empathy": 4,
-      "professionalism": 10,
-      "trust": 8
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "negotiated": true
@@ -87,9 +87,9 @@
     {
      "text": "\"Dạ vâng ạ, em làm.\" (cố cười, nhắn huỷ bữa tối gia đình)",
      "effects": {
-      "empathy": -3,
-      "professionalism": -3,
-      "trust": 4
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
      },
      "flags": {
       "overloaded": true
@@ -100,9 +100,9 @@
     {
      "text": "\"Anh giao việc lúc năm giờ chiều thứ Sáu thì em chịu, cuối tuần là thời gian của em.\"",
      "effects": {
-      "empathy": -8,
-      "professionalism": -12,
-      "trust": -8
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "refused_rude": true
@@ -232,9 +232,9 @@
     {
      "text": "\"Mình hiểu cậu bực. Nhưng nhóm chat có cả anh Phong, mình nghĩ nên góp ý với anh ấy trực tiếp về cách giao việc thì hơn.\"",
      "effects": {
-      "empathy": 6,
-      "professionalism": 8,
-      "trust": 4
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "no_gossip": true
@@ -245,9 +245,9 @@
     {
      "text": "\"Ừ nhắn đi, mình cũng chán lắm. Anh Phong toàn vắt kiệt nhân viên.\"",
      "effects": {
-      "empathy": 3,
-      "professionalism": -10,
-      "trust": -6
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "gossip": true
@@ -258,8 +258,9 @@
     {
      "text": "\"Mình không muốn dính vào chuyện này.\" (xách túi rời đi ngay)",
      "effects": {
-      "empathy": -6,
-      "professionalism": 2
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
      },
      "flags": {
       "distant": true
@@ -312,9 +313,9 @@
     {
      "text": "\"Em xin lỗi anh, em sót phần nguồn. Em bổ sung từ báo cáo quý trong 15 phút và nhắn anh ngay khi xong ạ.\"",
      "effects": {
-      "empathy": 2,
-      "professionalism": 10,
-      "trust": 8
+      "empathy": 18,
+      "professionalism": 18,
+      "trust": 18
      },
      "flags": {
       "owned": true
@@ -325,9 +326,9 @@
     {
      "text": "\"Tại anh giao gấp nên em không kịp kiểm tra ạ.\"",
      "effects": {
-      "empathy": -6,
-      "professionalism": -10,
-      "trust": -6
+      "empathy": -18,
+      "professionalism": -18,
+      "trust": -18
      },
      "flags": {
       "excuse": true
@@ -338,8 +339,9 @@
     {
      "text": "Lặng lẽ sửa slide rồi gửi lại, không nói gì.",
      "effects": {
-      "professionalism": -4,
-      "trust": -2
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "silent_fix": true
@@ -360,67 +362,63 @@
    "rules": [
     {
      "if": {
-      "flags": {
-       "refused_rude": true,
-       "excuse": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "refused_rude": true,
-       "gossip": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "refused_rude": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "gossip": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "excuse": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "negotiated": true,
-       "owned": true
-      },
       "stats": {
-       "trust": [
+       "empathy": [
         ">=",
-        62
+        85
        ],
        "professionalism": [
         ">=",
-        68
+        85
+       ],
+       "trust": [
+        ">=",
+        85
        ]
       }
      },
      "to": "end_a_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        70
+       ],
+       "professionalism": [
+        ">=",
+        70
+       ],
+       "trust": [
+        ">=",
+        70
+       ]
+      }
+     },
+     "to": "end_b_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        40
+       ],
+       "professionalism": [
+        ">=",
+        40
+       ],
+       "trust": [
+        ">=",
+        40
+       ]
+      }
+     },
+     "to": "end_c_1"
     }
    ],
-   "default": "end_b_1"
+   "default": "end_d_1"
   },
   {
    "id": "end_a_1",

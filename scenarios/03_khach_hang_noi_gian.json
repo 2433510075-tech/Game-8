@@ -74,9 +74,9 @@
     {
      "text": "\"Em xin lỗi vì sự bất tiện này, anh Bảo. Em hiểu việc phải hoãn khai trương ảnh hưởng nhiều đến anh. Anh cho em vài phút kiểm tra đơn hàng ngay để báo anh chính xác nhé?\"",
      "effects": {
-      "empathy": 10,
-      "professionalism": 6,
-      "trust": 4
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "calmed": true
@@ -87,9 +87,9 @@
     {
      "text": "\"Dạ đơn của anh bị kẹt bên vận chuyển chứ không phải lỗi bên em ạ.\"",
      "effects": {
-      "empathy": -10,
-      "professionalism": -8,
-      "trust": -4
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "deflected": true
@@ -100,9 +100,9 @@
     {
      "text": "\"Dạ em rất tiếc ạ. Anh vui lòng bình tĩnh, theo quy định công ty thì...\"",
      "effects": {
-      "empathy": -6,
-      "professionalism": -3,
-      "trust": -3
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
      },
      "flags": {
       "scripted": true
@@ -213,9 +213,9 @@
     {
      "text": "\"Em báo thật với anh: 14 giờ chiều mai giao được 120 bộ, 80 bộ còn lại khoảng thứ Hai. Em đề xuất giao 120 bộ trước để anh kịp khai trương, và xin quản lý giảm phí vận chuyển. Anh thấy ổn không ạ?\"",
      "effects": {
-      "empathy": 4,
-      "professionalism": 10,
-      "trust": 10
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
      },
      "flags": {
       "honest_plan": true
@@ -226,9 +226,9 @@
     {
      "text": "\"Em hứa sáng mai đủ 200 bộ có mặt tại chỗ anh, anh yên tâm!\"",
      "effects": {
-      "empathy": 2,
-      "professionalism": -12,
-      "trust": 4
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "overpromised": true
@@ -239,9 +239,9 @@
     {
      "text": "\"Việc giao hàng em không quyết được. Anh gọi trực tiếp bộ phận kho giúp em nhé.\"",
      "effects": {
-      "empathy": -8,
-      "professionalism": -10,
-      "trust": -6
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
      },
      "flags": {
       "passed": true
@@ -352,9 +352,9 @@
     {
      "text": "\"Em báo chị toàn bộ: lý do khách bức xúc, những gì em đã nói với khách và chỗ em chưa chắc. Em xin chị duyệt hỗ trợ, và em sẽ cập nhật tiến độ cho khách mỗi sáng.\"",
      "effects": {
-      "empathy": 2,
-      "professionalism": 10,
-      "trust": 8
+      "empathy": 18,
+      "professionalism": 18,
+      "trust": 18
      },
      "flags": {
       "reported": true
@@ -365,8 +365,9 @@
     {
      "text": "\"Dạ không có gì nghiêm trọng đâu chị, em xử lý được ạ.\"",
      "effects": {
-      "professionalism": -10,
-      "trust": -8
+      "empathy": -18,
+      "professionalism": -18,
+      "trust": -18
      },
      "flags": {
       "hid": true
@@ -377,9 +378,9 @@
     {
      "text": "\"Tại kho giao chậm, em đã nói với khách vậy. Chị nhắc kho giúp em.\"",
      "effects": {
-      "empathy": -6,
-      "professionalism": -8,
-      "trust": -4
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "blamed_wh": true
@@ -400,59 +401,63 @@
    "rules": [
     {
      "if": {
-      "flags": {
-       "overpromised": true,
-       "hid": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "passed": true,
-       "hid": true
-      }
-     },
-     "to": "end_d_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "overpromised": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "passed": true
-      }
-     },
-     "to": "end_c_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "honest_plan": true,
-       "reported": true
-      },
       "stats": {
-       "trust": [
+       "empathy": [
         ">=",
-        64
+        85
        ],
        "professionalism": [
         ">=",
-        64
+        85
+       ],
+       "trust": [
+        ">=",
+        85
        ]
       }
      },
      "to": "end_a_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        70
+       ],
+       "professionalism": [
+        ">=",
+        70
+       ],
+       "trust": [
+        ">=",
+        70
+       ]
+      }
+     },
+     "to": "end_b_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        40
+       ],
+       "professionalism": [
+        ">=",
+        40
+       ],
+       "trust": [
+        ">=",
+        40
+       ]
+      }
+     },
+     "to": "end_c_1"
     }
    ],
-   "default": "end_b_1"
+   "default": "end_d_1"
   },
   {
    "id": "end_a_1",

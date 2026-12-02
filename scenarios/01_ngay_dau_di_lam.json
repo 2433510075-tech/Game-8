@@ -103,8 +103,9 @@
     {
      "text": "\"Chào chị Lan ạ! Em là Minh, em rất vui được làm việc cùng nhóm. Mong chị chỉ bảo em nhiều ạ.\"",
      "effects": {
-      "trust": 10,
-      "professionalism": 5
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "polite": true
@@ -115,8 +116,9 @@
     {
      "text": "\"Dạ... vâng ạ.\" (cúi mặt, nói nhỏ)",
      "effects": {
-      "trust": -5,
-      "professionalism": -5
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
      },
      "flags": {},
      "feedback": "Trả lời quá ngắn và né ánh mắt khiến người đối diện khó đọc được thái độ của bạn. Một câu giới thiệu ngắn là đủ để tạo thiện cảm.",
@@ -125,8 +127,9 @@
     {
      "text": "\"Ừ, em đây. Chị chờ em chút, em nhắn tin xong đã.\" (mắt vẫn nhìn điện thoại)",
      "effects": {
-      "trust": -15,
-      "professionalism": -15
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {
       "rude": true
@@ -232,8 +235,9 @@
     {
      "text": "\"Chị cho em hỏi thêm: báo cáo theo mẫu nào, có cần so sánh với tuần trước không, và em gửi chị qua kênh nào ạ?\"",
      "effects": {
-      "trust": 8,
-      "professionalism": 8
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "clarified": true
@@ -244,8 +248,9 @@
     {
      "text": "\"Dạ em làm được ạ, chị yên tâm!\" (không hỏi thêm gì)",
      "effects": {
-      "trust": 3,
-      "professionalism": -3
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
      },
      "flags": {},
      "feedback": "Nhận việc ngay nghe có vẻ chủ động, nhưng nếu đoán sai định dạng hay yêu cầu bạn sẽ mất thời gian sửa lại.",
@@ -254,8 +259,9 @@
     {
      "text": "\"Chị ơi em chưa quen hệ thống nên chắc không kịp đâu ạ.\"",
      "effects": {
-      "trust": -10,
-      "professionalism": -8
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {
       "overwhelmed": true
@@ -379,8 +385,9 @@
     {
      "text": "\"Em muốn giúp anh, nhưng chiều nay em có báo cáo gấp cho chị Lan. Xong việc em sẽ xem anh còn cần gì nhé.\"",
      "effects": {
-      "empathy": 3,
-      "professionalism": 8
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {},
      "feedback": "Từ chối khéo kèm lý do rõ ràng và lời đề nghị giúp sau là cách giữ quan hệ mà vẫn bảo vệ ưu tiên của mình.",
@@ -389,8 +396,9 @@
     {
      "text": "\"Dạ được anh, để em làm.\"",
      "effects": {
-      "empathy": 8,
-      "professionalism": -5
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
      },
      "flags": {
       "overloaded": true
@@ -401,8 +409,9 @@
     {
      "text": "\"Việc của anh sao anh không tự làm?\"",
      "effects": {
-      "empathy": -12,
-      "professionalism": -5
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {},
      "feedback": "Từ chối là quyền của bạn, nhưng giọng điệu cộc và mang tính phán xét làm tổn thương quan hệ. Hãy nói về hoàn cảnh của mình thay vì chất vấn người khác.",
@@ -440,8 +449,9 @@
     {
      "text": "\"Em mới vào nên chưa đánh giá được ạ. Em nghĩ chỗ nào chưa rõ thì mình hỏi thẳng chị Lan.\"",
      "effects": {
-      "trust": 5,
-      "professionalism": 8
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {},
      "feedback": "Không hùa theo, chuyển sang hướng giải quyết trực tiếp. Bạn giữ được uy tín và không gây thù.",
@@ -450,9 +460,9 @@
     {
      "text": "\"Dạ đúng, em cũng thấy chị ấy hơi khó tính.\"",
      "effects": {
-      "empathy": 5,
-      "trust": -5,
-      "professionalism": -10
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {
       "gossip": true
@@ -463,7 +473,9 @@
     {
      "text": "Chỉ cười trừ rồi cúi xuống ăn tiếp.",
      "effects": {
-      "professionalism": -2
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
      },
      "flags": {},
      "feedback": "Im lặng giúp bạn khỏi rắc rối, nhưng cười trừ có thể bị hiểu là đồng tình. Một câu chuyển chủ đề nhẹ nhàng sẽ rõ ràng hơn.",
@@ -540,8 +552,9 @@
     {
      "text": "Nhắn chị Lan: \"Chị ơi, file Miền Nam đang thiếu dữ liệu 2 ngày. Em đề xuất nhờ anh Hùng bổ sung, trong lúc đó em làm xong các khu vực còn lại. Chị thấy sao ạ?\"",
      "effects": {
-      "trust": 12,
-      "professionalism": 10
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
      },
      "flags": {
       "reported": true
@@ -552,7 +565,9 @@
     {
      "text": "Tự ước lượng 2 ngày còn thiếu theo xu hướng và không nói với ai.",
      "effects": {
-      "professionalism": -15
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {
       "fudged": true
@@ -563,8 +578,9 @@
     {
      "text": "Nhắn vào nhóm chat chung: \"File của anh Hùng sai rồi, ai nhập mà ẩu vậy?\"",
      "effects": {
-      "empathy": -15,
-      "professionalism": -12
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
      },
      "flags": {
       "blamed": true
@@ -675,30 +691,18 @@
    "rules": [
     {
      "if": {
-      "flags": {
-       "fudged": true
-      }
-     },
-     "to": "end_fudge_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "blamed": true
-      }
-     },
-     "to": "end_blame_1"
-    },
-    {
-     "if": {
-      "flags": {
-       "reported": true,
-       "clarified": true
-      },
       "stats": {
+       "empathy": [
+        ">=",
+        85
+       ],
+       "professionalism": [
+        ">=",
+        85
+       ],
        "trust": [
         ">=",
-        65
+        85
        ]
       }
      },
@@ -706,14 +710,74 @@
     },
     {
      "if": {
-      "flags": {
-       "reported": true
+      "stats": {
+       "empathy": [
+        ">=",
+        70
+       ],
+       "professionalism": [
+        ">=",
+        70
+       ],
+       "trust": [
+        ">=",
+        70
+       ]
       }
      },
      "to": "end_ok_1"
+    },
+    {
+     "if": {
+      "flags": {
+       "blamed": true
+      },
+      "stats": {
+       "empathy": [
+        ">=",
+        40
+       ],
+       "professionalism": [
+        ">=",
+        40
+       ],
+       "trust": [
+        ">=",
+        40
+       ]
+      }
+     },
+     "to": "end_blame_1"
+    },
+    {
+     "if": {
+      "stats": {
+       "empathy": [
+        ">=",
+        40
+       ],
+       "professionalism": [
+        ">=",
+        40
+       ],
+       "trust": [
+        ">=",
+        40
+       ]
+      }
+     },
+     "to": "end_c_gen"
+    },
+    {
+     "if": {
+      "flags": {
+       "fudged": true
+      }
+     },
+     "to": "end_fudge_1"
     }
    ],
-   "default": "end_ok_1"
+   "default": "end_d_gen"
   },
   {
    "id": "end_fudge_1",
@@ -772,9 +836,9 @@
     "lan": "left",
     "boss": "right"
    },
-   "title": "Con số không thuộc về sự thật",
+   "title": "Ngày đầu nhiều sai lầm",
    "grade": "D",
-   "summary": "Báo cáo chứa số ước lượng không được báo cáo trung thực. Lan phải xin lỗi giám đốc thay cho bạn và niềm tin vào bạn bị tổn hại nghiêm trọng."
+   "summary": "Báo cáo có nhiều chỗ không đáng tin, Lan phải giải thích với giám đốc thay cho bạn và niềm tin vào bạn bị tổn hại nghiêm trọng."
   },
   {
    "id": "end_blame_1",
@@ -833,9 +897,9 @@
     "lan": "left",
     "boss": "right"
    },
-   "title": "Chuyện đã làm to lên",
+   "title": "Còn nhiều điều phải học",
    "grade": "C",
-   "summary": "Báo cáo hoàn thành nhưng bị trễ phần Miền Nam, quan hệ với anh Hùng căng thẳng và cả nhóm nhớ chuyện đổ lỗi trong nhóm chat."
+   "summary": "Báo cáo hoàn thành nhưng chưa tốt, bạn chưa báo sớm khi gặp vướng nên chuyện bị to lên và niềm tin của đồng nghiệp giảm đi."
   },
   {
    "id": "end_great_1",
@@ -926,6 +990,70 @@
    "title": "Một ngày làm việc ổn",
    "grade": "B",
    "summary": "Bạn xử lý được tình huống chính nhưng vài lựa chọn giao tiếp trong ngày chưa tối ưu. Còn nhiều chỗ để cải thiện cho những ngày tiếp theo."
+  },
+  {
+   "id": "end_c_gen",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Báo cáo nộp được rồi, nhưng còn vài chỗ chưa ổn và em chưa báo sớm khi gặp vướng.",
+   "mood": "neutral",
+   "next": "end_c_gen2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_c_gen2",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Lần sau gặp vấn đề, em nói sớm với chị nhé. Chuyện nhỏ báo kịp thì không thành chuyện to.",
+   "mood": "worried",
+   "next": "end_c",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_d_gen",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "boss",
+   "text": "Báo cáo này có nhiều chỗ không đáng tin. Chị phải giải thích với giám đốc thay cho em.",
+   "mood": "angry",
+   "next": "end_d_gen2",
+   "effects": {},
+   "flags": {}
+  },
+  {
+   "id": "end_d_gen2",
+   "type": "line",
+   "scene": "meeting",
+   "time": "16:45",
+   "chars": {
+    "lan": "left",
+    "boss": "right"
+   },
+   "speaker": "lan",
+   "text": "Ngày đầu mà thế này thì chị buồn lắm. Từ mai em phải làm khác đi.",
+   "mood": "worried",
+   "next": "end_d",
+   "effects": {},
+   "flags": {}
   }
  ]
 }
