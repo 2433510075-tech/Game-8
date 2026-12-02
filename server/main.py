@@ -23,6 +23,7 @@ def create_app():
     )
     app.include_router(health.router, prefix="/api")
     app.include_router(scenarios.router, prefix="/api")
+    app.include_router(scenarios.admin_router, prefix="/api")
     app.include_router(players.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")

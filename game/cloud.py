@@ -13,6 +13,7 @@ from .save_api import SaveAPI
 
 API_URL = "https://game8-api-rvvy.onrender.com/api"
 EVENTS_TIMEOUT = 3   # giây, riêng cho analytics
+SCENARIOS_TIMEOUT = 5   # giây, tải danh sách kịch bản khi mở thư viện
 TIMEOUT = 8   # giây; Render miễn phí có thể ngủ nên lần gọi đầu hơi lâu
 
 
@@ -111,6 +112,11 @@ class CloudClient:
             path += "&scenario_id=" + scenario_id
         _, js = self._call("GET", path, auth=False)
         return js
+
+    def server_scenarios(self):
+        """Mục 10: kịch bản admin đã thêm trên server (JSON đầy đủ). Công khai, không cần đăng nhập."""
+        _, js = self._call("GET", "/scenarios?full=true", auth=False, timeout=SCENARIOS_TIMEOUT)
+        return [it["data"] for it in (js or {}).get("items", []) if it.get("source") == "db" and it.get("data")]
 
     def put_save(self, slot, snapshot):
         self._call("PUT", "/me/saves/" + slot, {"state": snapshot})

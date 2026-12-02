@@ -24,6 +24,8 @@ jobs:
           python tests/test_leaderboard.py
           python tests/test_analytics.py
           python tests/test_analytics_server.py
+          python tests/test_scenarios_remote.py
+          python tests/test_scenarios_server.py
       - name: Đóng gói web
         run: python tools/build_web.py
       - uses: actions/upload-pages-artifact@v3

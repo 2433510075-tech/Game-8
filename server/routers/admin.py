@@ -2,7 +2,7 @@
 """Endpoint quản trị. Mọi route trong router này đều bắt buộc đăng nhập bằng tài khoản admin.
 
 Mục 6: quản lý user (danh sách, đổi role, khóa/mở khóa, xóa).
-Mục 10 (CRUD kịch bản) sẽ thêm route vào đây.
+CRUD kịch bản (mục 10) nằm ở routers/scenarios.py (admin_router).
 
 Quy tắc an toàn: admin không được tự đổi role, tự khóa hay tự xóa chính mình
 (tránh để hệ thống không còn ai là admin).

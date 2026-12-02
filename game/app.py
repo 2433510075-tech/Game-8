@@ -28,6 +28,8 @@ class Game:
         self.fonts = ui.Fonts()
         self.library = library or Library()
         self.api = api or CloudSaveAPI()
+        if library is None and getattr(self.api, "client", None) is not None:
+            self.library.remote = self.api.client.server_scenarios   # mục 10: kịch bản admin thêm trên server
         if tracker is None:   # api được truyền vào (test, xuất ảnh) thì không ghi id ra đĩa
             tracker = Tracker(getattr(self.api, "client", None),
                               default_backend("meta") if api is None else MemoryBackend())
@@ -218,7 +220,7 @@ class Game:
 
     # ------------------------------------------------------------- thư viện
     def open_library(self):
-        self.lib_items = self.library.refresh()
+        self.lib_items = self.library.refresh(fetch=True)
         self.pager.page = 0
         self._build_library()
         self.state = "library"
@@ -358,7 +360,11 @@ class Game:
         if not data:
             self._toast("Chưa có dữ liệu lưu")
             return
-        scn = self.library.get(data.get("scenario_id", "")) if isinstance(data, dict) else None
+        sid = data.get("scenario_id", "") if isinstance(data, dict) else ""
+        scn = self.library.get(sid)
+        if not scn and sid and self.library.remote is not None:
+            self.library.refresh(fetch=True)    # bản lưu của kịch bản server mà thư viện chưa kịp tải
+            scn = self.library.get(sid)
         if not scn:
             self._toast("Tình huống của bản lưu không còn trong thư viện")
             return

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Thư viện tình huống (Task 5): kịch bản có sẵn trong scenarios/ + kịch bản người dùng thêm.
 
-Kịch bản người dùng nằm ở scenarios/user/*.json (máy tính) hoặc localStorage (web, khóa
+Kịch bản từ server (admin thêm qua API, mục 10) có source "server". Kịch bản người dùng nằm ở scenarios/user/*.json (máy tính) hoặc localStorage (web, khóa
 "game8vn.scn.<id>"). Mọi kịch bản đều phải qua validator trước khi vào thư viện.
 """
 import json
@@ -15,9 +15,11 @@ ID_RE = re.compile(r"^[a-z0-9_]{2,60}$")
 
 
 class Library:
-    def __init__(self, user_backend=None, bundled_dir=None):
+    def __init__(self, user_backend=None, bundled_dir=None, remote=None):
         self.user = user_backend if user_backend is not None else default_backend("scenarios")
         self.bundled_dir = bundled_dir or os.path.join(scenario.base_dir(), "scenarios")
+        self.remote = remote          # hàm không tham số -> list dict kịch bản từ server (mục 10)
+        self._remote_items = []       # lần tải thành công gần nhất; mất mạng thì dùng lại bản này
         self._cache = {}
 
     # ---------------------------------------------------------------- đọc
@@ -37,6 +39,11 @@ class Library:
                     out.append(("bundled", scenario.loads(f.read())))
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 continue
+        for raw_scn in self._remote_items:
+            try:
+                out.append(("server", scenario.from_dict(raw_scn)))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
         for key in sorted(self.user.keys()):
             raw = self.user.read(key)
             if not raw:
@@ -47,11 +54,19 @@ class Library:
                 continue
         return out
 
-    def refresh(self):
+    def refresh(self, fetch=False):
+        """fetch=True: hỏi server danh sách kịch bản mới (chặn tối đa vài giây). Lỗi mạng thì giữ bản cũ."""
+        if fetch and self.remote is not None:
+            try:
+                got = self.remote()
+                if isinstance(got, list):
+                    self._remote_items = [d for d in got if isinstance(d, dict)]
+            except Exception:
+                pass
         self._cache = {}
         for source, scn in self._read_all():
             if scn.get("id") in self._cache:
-                continue            # id trùng: ưu tiên kịch bản có sẵn
+                continue            # id trùng: ưu tiên có sẵn, rồi tới server, rồi tới máy người chơi
             rep = validator.validate(scn)
             if rep.ok:
                 self._cache[scn["id"]] = (source, scn, rep)
