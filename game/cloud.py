@@ -55,12 +55,16 @@ def default_transport(method, url, headers, body, timeout=TIMEOUT):
     """Trả về (status, text). Máy tính dùng urllib; trình duyệt (pygbag) dùng XMLHttpRequest."""
     if sys.platform == "emscripten":
         import platform
-        x = platform.window.XMLHttpRequest.new()
-        x.open(method, url, False)
-        for k, v in headers.items():
-            x.setRequestHeader(k, v)
-        x.send(body)
-        return int(x.status), str(x.responseText)
+        # Chạy XMLHttpRequest hoàn toàn bằng JavaScript, chỉ trả về một chuỗi JSON cho Python
+        args = json.dumps([method, url, headers, body])
+        js = ("(function(a){try{var x=new XMLHttpRequest();x.open(a[0],a[1],false);"
+              "for(var k in a[2])x.setRequestHeader(k,a[2][k]);x.send(a[3]);"
+              "return JSON.stringify([x.status,x.responseText]);}"
+              "catch(e){return JSON.stringify([0,String(e)]);}})(%s)" % args)
+        status, text = json.loads(str(platform.window.eval(js)))
+        if not status:
+            raise OSError(text)
+        return status, text
     import urllib.error
     import urllib.request
     req = urllib.request.Request(url, data=body.encode("utf-8") if body else None,
@@ -106,8 +110,9 @@ class CloudClient:
                 status, text = self.transport(method, self.base + path, headers, body)
             else:
                 status, text = self.transport(method, self.base + path, headers, body, timeout=timeout)
-        except Exception:
-            raise CloudError("Không kết nối được máy chủ")
+        except Exception as e:
+            print("Lỗi gọi API:", repr(e))
+            raise CloudError("Không kết nối được máy chủ (%s)" % str(e)[:40])
         try:
             js = json.loads(text) if text else None
         except ValueError:
