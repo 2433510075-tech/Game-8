@@ -63,135 +63,218 @@ def _hair_top(d, col, cx, inner):
     d.poly(col, outer + inner)
 
 
-def _build(color, style, mood):
+# Mỗi nhân vật: nữ?, kiểu tóc, màu tóc, màu da, trang phục
+LOOKS = {
+    "Lan":  (True,  "chignon", (38, 30, 36),    0, "scarf"),
+    "Mai":  (True,  "long",    (88, 54, 44),    3, "lanyard"),
+    "Hùng": (False, "short",   (66, 44, 34),    1, "lanyard"),
+    "Dũng": (False, "side",    (30, 28, 38),    0, "tie"),
+    "Tuấn": (False, "side",    (150, 150, 160), 1, "boss"),
+    "Bảo":  (False, "short",   (92, 88, 92),    2, "tie"),
+    "Phong": (False, "spiky",  (36, 32, 44),    0, "tie"),
+}
+FALLBACK = ["Hùng", "Mai", "Dũng", "Lan"]   # nhân vật của kịch bản tự thêm
+
+
+def _outline(img, col=(58, 40, 52), r=4):
+    """Viền đậm quanh cả nhân vật, kiểu tranh hoạt hình."""
+    sil = pygame.mask.from_surface(img).to_surface(setcolor=col + (255,), unsetcolor=(0, 0, 0, 0))
+    out = pygame.Surface(img.get_size(), pygame.SRCALPHA)
+    for deg in range(0, 360, 30):
+        a = math.radians(deg)
+        out.blit(sil, (round(r * math.cos(a)), round(r * math.sin(a))))
+    out.blit(img, (0, 0))
+    return out
+
+
+def _smooth(pts, closed=True, steps=8):
+    """Nối các điểm bằng đường cong Catmull-Rom."""
+    n, out = len(pts), []
+    for i in range(n if closed else n - 1):
+        p0, p1, p2, p3 = (pts[j % n] if closed else pts[max(0, min(n - 1, j))] for j in range(i - 1, i + 3))
+        for k in range(steps):
+            t = k / steps
+            out.append(tuple(0.5 * (2 * p1[a] + (p2[a] - p0[a]) * t
+                                    + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t
+                                    + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t ** 3) for a in (0, 1)))
+    if not closed:
+        out.append(pts[-1])
+    return out
+
+
+def _build(color, name, mood):
+    female, style, hair, tone, outfit = LOOKS[name]
     surf = pygame.Surface((CW * K, CH * K), pygame.SRCALPHA)
     d = _D(surf)
     cx = 150
-    skin = SKINS[style]
-    skin_d = shade(skin, -22)
-    hair = HAIRS[style]
-    hair_hi = shade(hair, 38)
-    jacket = color
-    dark = shade(color, -26)
-    mid = shade(color, -16)
-    female = style in (1, 3)
-    white = (246, 248, 252)
+    skin = SKINS[tone]
+    line = (74, 48, 52)
+    hair_d = shade(hair, -18)
+    hair_hi = shade(hair, 34)
+    jacket = (52, 62, 96) if outfit != "boss" else (56, 60, 78)
+    jacket = {"Bảo": (112, 82, 66), "Mai": (206, 188, 160), "Phong": (70, 62, 100)}.get(name, jacket)
+    dark = shade(jacket, -22)
+    white = (248, 249, 253)
+    shirt = (176, 206, 240) if female or outfit == "lanyard" else white
 
     # --- tóc phía sau
-    if style == 1:
-        d.rect(hair, cx - 86, 66, 172, 250, 74)
-    elif style == 3:
-        d.rect(hair, cx - 84, 66, 168, 176, 62)
-        d.circ(hair, cx, 36, 24)
-        d.circ(hair_hi, cx - 8, 28, 7)
+    if style == "long":       # tóc dài ôm vai, đuôi cụp vào
+        d.poly(hair, _smooth([(cx, 32), (cx + 58, 46), (cx + 84, 98), (cx + 88, 170), (cx + 102, 236),
+                              (cx + 90, 276), (cx + 62, 290), (cx, 262), (cx - 62, 290), (cx - 90, 276),
+                              (cx - 102, 236), (cx - 88, 170), (cx - 84, 98), (cx - 58, 46)]))
+    elif style == "chignon":  # búi tròn gọn
+        d.circ(line, cx, 42, 34)
+        d.circ(hair, cx, 42, 32)
+        d.arc(hair_hi, cx - 22, 18, 44, 36, 0.6, 2.5, 3)
 
-    # --- thân: vai, tay áo, vest
-    d.rect(jacket, cx - 114, 214, 228, 420, 74)
-    d.rect(mid, cx - 114, 250, 40, 300, 20)       # bóng tay áo trái
-    d.rect(mid, cx + 74, 250, 40, 300, 20)        # bóng tay áo phải
-    d.line(dark, (cx - 76, 262), (cx - 80, 520), 3)
-    d.line(dark, (cx + 76, 262), (cx + 80, 520), 3)
-    # ve áo
-    d.poly(dark, [(cx - 46, 206), (cx - 98, 234), (cx - 72, 346), (cx - 18, 300)])
-    d.poly(dark, [(cx + 46, 206), (cx + 98, 234), (cx + 72, 346), (cx + 18, 300)])
-    # áo sơ mi
-    d.poly(white, [(cx - 34, 204), (cx + 34, 204), (cx, 296)])
+    # --- thân: vai xuôi, tay, vest
+    w = 94 if female else 108
+    body = [(cx - 30, 202), (cx - w + 26, 220), (cx - w, 252), (cx - w - 10, 520),
+            (cx + w + 10, 520), (cx + w, 252), (cx + w - 26, 220), (cx + 30, 202)]
+    d.poly(jacket, body)
+    for s in (-1, 1):
+        d.line(dark, (cx + s * (w - 30), 280), (cx + s * (w - 24), 520), 3)
+        if outfit == "boss":
+            for k in (14, 44):
+                d.line(shade(jacket, 30), (cx + s * k, 330), (cx + s * k, 520), 1)
 
-    # --- cổ
-    d.rect(shade(skin, -16), cx - 20, 166, 40, 50, 14)
-    d.ell(shade(skin, -34), cx - 22, 190, 44, 24)  # bóng dưới cằm
+    # --- cổ, sơ mi
+    d.rect(shade(skin, -14), cx - 18, 168, 36, 50, 12)
+    d.poly(shirt, [(cx - 34, 204), (cx + 34, 204), (cx, 312)])
+    d.poly(shade(skin, -14), [(cx - 17, 204), (cx + 17, 204), (cx, 228)])
+    for s in (-1, 1):   # cổ áo
+        d.poly(white if not female else shade(shirt, 18),
+               [(cx + s * 19, 198), (cx, 228), (cx + s * 24, 244), (cx + s * 36, 208)])
 
-    if female:
-        d.poly(skin, [(cx - 24, 204), (cx + 24, 204), (cx, 252)])
-        d.line((226, 190, 120), (cx - 22, 216), (cx, 256), 2)
-        d.line((226, 190, 120), (cx + 22, 216), (cx, 256), 2)
-        d.circ((246, 214, 140), cx, 258, 5)
+    if outfit in ("tie", "boss"):
+        tie = {"Dũng": (176, 48, 62), "Bảo": (196, 150, 70), "Phong": shade(color, 20)}.get(name, (112, 118, 138))
+        d.poly(tie, [(cx - 9, 228), (cx + 9, 228), (cx + 6, 242), (cx - 6, 242)])
+        d.poly(tie, [(cx - 6, 242), (cx + 6, 242), (cx + 14, 300), (cx, 320), (cx - 14, 300)])
+
+    # --- ve áo
+    for s in (-1, 1):
+        d.poly(dark, [(cx + s * 34, 204), (cx + s * 66, 222), (cx + s * 54, 262),
+                      (cx + s * 66, 270), (cx + s * 4, 346), (cx + s * 16, 296)])
+    d.circ(shade(jacket, 60), cx, 364, 5)
+
+    if outfit == "lanyard":
+        for s in (-1, 1):
+            d.line(color, (cx + s * 28, 208), (cx + s * 5, 300), 4)
+        d.rect(color, cx - 22, 298, 44, 54, 6)
+        d.rect(white, cx - 17, 308, 34, 38, 3)
+        d.circ(shade(color, -30), cx, 320, 7)
+        d.line((150, 156, 176), (cx - 10, 335), (cx + 10, 335), 3)
+    elif outfit == "scarf":
+        silk = mix(color, white, 0.65)
+        d.poly(silk, [(cx - 30, 204), (cx + 30, 204), (cx + 12, 232), (cx - 12, 232)])
+        d.poly(silk, [(cx - 4, 226), (cx - 30, 288), (cx - 6, 276)])
+        d.poly(shade(silk, -20), [(cx + 4, 226), (cx + 26, 272), (cx + 4, 268)])
+        d.circ(color, cx, 228, 10)
+    elif outfit == "boss":
+        d.poly(white, [(cx + 52, 292), (cx + 62, 280), (cx + 68, 290), (cx + 76, 284), (cx + 78, 296)])
+
+    # --- tai + khuôn mặt tròn kiểu chibi
+    for s in (-1, 1):
+        d.circ(line, cx + s * 70, 136, 16)
+        d.circ(skin, cx + s * 70, 136, 14)
+        d.circ(shade(skin, -26), cx + s * 72, 137, 6)
+    d.ell(line, cx - 73, 51, 146, 148)
+    d.ell(skin, cx - 71, 52, 142, 145)
+
+    # --- má hồng, mắt, mày
+    blush = mix(skin, (248, 112, 116), 0.42 if mood != "angry" else 0.62)
+    for s in (-1, 1):
+        d.ell(blush, cx + s * 45 - 15, 148, 30, 19)
+    brow = shade(hair, -10) if outfit != "boss" else (118, 116, 126)
+    for s in (-1, 1):
+        ex, ey = cx + s * 31, 133
+        if outfit == "boss":   # mắt hẹp, điềm đạm
+            d.ell((46, 32, 34), ex - 7, ey - 6, 14, 14)
+            d.circ(white, ex + 2, ey - 2, 1.6)
+            d.line((74, 54, 54), (ex - 11, ey - 5), (ex + 11, ey - 5), 3)
+        else:
+            d.ell((46, 28, 32), ex - 11, ey - 15, 22, 30)
+            d.ell((112, 66, 48), ex - 8, ey - 2, 16, 15)
+            d.circ(white, ex + 4, ey - 7, 4.5)
+            d.circ(white, ex - 4, ey + 6, 2)
+        if female:
+            d.line((46, 28, 32), (ex - 11, ey - 10), (ex + 11, ey - 10), 3)
+            d.line((46, 28, 32), (ex + s * 9, ey - 10), (ex + s * 17, ey - 15), 3)
+        inner, outer, by = ex - s * 11, ex + s * 13, 106
+        lift = {"angry": (6, -4), "worried": (-6, 3)}.get(mood, (0, 1))
+        d.line(brow, (inner, by + lift[0]), (outer, by + lift[1]), 4)
+
+    d.line(shade(skin, -46), (cx - 3, 156), (cx + 3, 156), 3)
+    if mood == "smile":
+        d.ell((150, 54, 62), cx - 18, 156, 36, 28)
+        d.rect(skin, cx - 20, 154, 40, 15)
+        d.line(line, (cx - 18, 169), (cx + 18, 169), 3)
+    elif mood in ("angry", "worried"):
+        d.arc(line, cx - 15, 170, 30, 20, 0.3, math.pi - 0.3, 3.5)
     else:
-        d.poly(white, [(cx - 42, 204), (cx - 2, 232), (cx - 30, 264)])
-        d.poly(white, [(cx + 42, 204), (cx + 2, 232), (cx + 30, 264)])
-        d.poly(shade(white, -26), [(cx - 42, 204), (cx - 2, 232), (cx - 8, 238), (cx - 36, 210)])
-        d.poly(shade(white, -26), [(cx + 42, 204), (cx + 2, 232), (cx + 8, 238), (cx + 36, 210)])
-        d.poly(TIE, [(cx - 10, 238), (cx + 10, 238), (cx + 15, 300), (cx, 324), (cx - 15, 300)])
-        d.rect(shade(TIE, -30), cx - 11, 230, 22, 14, 5)
-
-    # --- tai
-    d.ell(shade(skin, -8), cx - 84, 116, 24, 34)
-    d.ell(shade(skin, -8), cx + 60, 116, 24, 34)
-    d.ell(skin_d, cx - 78, 124, 10, 18)
-    d.ell(skin_d, cx + 68, 124, 10, 18)
-
-    # --- đầu
-    d.ell(skin, cx - 70, 50, 140, 154)
-    d.ell(mix(skin, (255, 255, 255), 0.18), cx - 40, 66, 70, 40)  # sáng trán
+        d.arc(line, cx - 18, 154, 36, 22, math.pi + 0.5, 2 * math.pi - 0.5, 3.5)
 
     # --- tóc phía trước
-    if style == 0:
-        _hair_top(d, hair, cx, [(cx + 68, 128), (cx + 64, 96), (cx + 40, 80), (cx + 10, 76),
-                                (cx - 16, 88), (cx - 42, 102), (cx - 62, 114), (cx - 68, 130)])
-        d.line(hair_hi, (cx - 40, 62), (cx + 6, 54), 5)
-    elif style == 1:
-        arch = [(cx + 68, 130), (cx + 60, 100), (cx + 34, 78), (cx + 4, 66),
-                (cx - 4, 66), (cx - 34, 78), (cx - 60, 100), (cx - 68, 130)]
-        _hair_top(d, hair, cx, arch)
-        lock = [(cx + 58, 98), (cx + 80, 130), (cx + 84, 204), (cx + 66, 214), (cx + 58, 150), (cx + 46, 110)]
-        d.poly(hair, lock)
-        d.poly(hair, _mirror(lock, cx))
-        d.line(hair_hi, (cx - 36, 70), (cx - 8, 64), 5)
-    elif style == 2:
-        _hair_top(d, hair, cx, [(cx + 68, 126), (cx + 66, 92), (cx + 40, 84), (cx, 90),
-                                (cx - 40, 84), (cx - 66, 92), (cx - 68, 126)])
-        for tri in ([(cx - 36, 52), (cx - 18, 24), (cx + 2, 46)], [(cx - 8, 46), (cx + 12, 20), (cx + 32, 46)],
-                    [(cx + 16, 50), (cx + 40, 32), (cx + 52, 62)]):
-            d.poly(hair, tri)
-        d.line(hair_hi, (cx - 40, 68), (cx - 8, 62), 4)
-    else:
-        _hair_top(d, hair, cx, [(cx + 68, 128), (cx + 64, 98), (cx + 40, 102), (cx, 106),
-                                (cx - 40, 102), (cx - 64, 98), (cx - 68, 128)])
-        lock = [(cx + 60, 100), (cx + 78, 130), (cx + 80, 184), (cx + 64, 192), (cx + 58, 140)]
-        d.poly(hair, lock)
-        d.poly(hair, _mirror(lock, cx))
-        d.line(hair_hi, (cx - 34, 66), (cx + 4, 62), 5)
+    def strands(*paths):
+        for path in paths:
+            pts = _smooth([(cx + x, y) for x, y in path], closed=False)
+            for p0, p1 in zip(pts, pts[1:]):
+                d.line(hair_hi, p0, p1, 2.5)
 
-    # --- má hồng (trộn sẵn với màu da)
-    blush = mix(skin, (250, 130, 140), 0.45 if mood != "angry" else 0.7)
-    for dx in (-44, 44):
-        d.ell(blush, cx + dx - 14, 142, 28, 18)
+    if style == "long":       # mái bay rẽ lệch, hai lọn ôm má
+        d.poly(hair, _smooth([(cx + x, y) for x, y in (
+            (-76, 140), (-80, 90), (-54, 52), (0, 36), (54, 52), (80, 90), (76, 140),
+            (64, 120), (50, 96), (38, 80), (22, 96), (-6, 108), (-38, 110), (-58, 106), (-66, 126))]))
+        for k in (-1, 1):
+            d.poly(hair, _smooth([(cx + k * x, y) for x, y in (
+                (62, 84), (80, 124), (82, 178), (76, 214), (62, 232), (66, 196), (68, 150), (58, 110))]))
+        strands([(34, 62), (14, 84), (-20, 98), (-52, 100)], [(40, 60), (60, 78), (70, 104)],
+                [(24, 52), (-18, 54), (-52, 74)])
+    elif style == "chignon":  # chải mượt rẽ ngôi lệch, vén sau tai
+        d.poly(hair, _smooth([(cx + x, y) for x, y in (
+            (-74, 134), (-78, 94), (-52, 60), (0, 48), (52, 60), (78, 94), (74, 134),
+            (66, 128), (58, 104), (42, 84), (28, 72), (12, 88), (-18, 102), (-48, 106), (-64, 120))]))
+        strands([(28, 66), (2, 80), (-34, 90), (-64, 108)], [(32, 66), (54, 82), (68, 112)])
+    else:                     # tóc nam: mái rẽ lệch, nét cong mềm
+        top = {"side": 30, "short": 38, "spiky": 34}[style]
+        flip = -1 if style == "short" else 1
+        # đường bao ngoài (trái -> phải) rồi mái (phải -> trái)
+        pts = [(-71, 138), (-80, 98), (-68, 62), (-40, top + 6), (-4, top), (36, top + 2),
+               (66, top + 24), (79, 80), (77, 110), (71, 138), (64, 134), (61, 108),
+               (50, 90), (30, 98), (4, 102), (-22, 100), (-4, 92), (12, 78),
+               (-14, 88), (-42, 94), (-59, 110), (-64, 134)]
+        if style == "spiky":  # mái xuống thấp, có lọn
+            pts[12:19] = [(48, 94), (34, 110), (24, 90), (6, 108), (-6, 88), (-28, 104), (-32, 86)]
+        if outfit == "boss":     # chân tóc cao, lộ trán
+            pts[12:20] = [(52, 76), (34, 76), (14, 74), (-8, 72), (0, 66), (10, 62), (-24, 68), (-48, 76)]
+        d.poly(hair, _smooth([(cx + flip * x, y) for x, y in pts]))
+        for strand in ([(14, 74), (-12, 66), (-42, 76), (-60, 98)],
+                       [(22, 68), (40, 66), (58, 78), (68, 100)],
+                       [(20, 62), (0, top + 14), (-30, top + 18)]):
+            line_pts = _smooth([(cx + flip * x, y) for x, y in strand], closed=False)
+            for p0, p1 in zip(line_pts, line_pts[1:]):
+                d.line(hair_hi, p0, p1, 3)
 
-    # --- mắt
-    ey = 130
-    for dx in (-30, 30):
-        ex = cx + dx
-        d.ell((255, 255, 255), ex - 15, ey - 14, 30, 28)
-        d.circ((84, 60, 52), ex, ey + 1, 11)
-        d.circ((20, 18, 28), ex, ey + 1, 6)
-        d.circ((255, 255, 255), ex + 4, ey - 4, 3.4)
-        d.circ((255, 255, 255), ex - 4, ey + 6, 1.8)
-        d.ell(INK, ex - 15, ey - 14, 30, 28, 2)
-        d.line(INK, (ex - 16, ey - 10), (ex + 16, ey - 10), 3)  # mi trên
-        inner = ex + (13 if dx < 0 else -13)
-        outer = ex + (-13 if dx < 0 else 13)
-        by = ey - 28
-        if mood == "angry":
-            a, b = (inner, by + 7), (outer, by - 4)
-        elif mood == "worried":
-            a, b = (inner, by - 7), (outer, by + 3)
-        else:
-            a, b = (inner, by - 1), (outer, by + 1)
-        d.line(shade(hair, -6), a, b, 5)
+    if name in ("Tuấn", "Bảo"):   # nếp nhăn: trán, đuôi mắt, bọng mắt, rãnh mũi má
+        wr = shade(skin, -70)
+        for y, half in ((82, 22), (91, 30)) if name == "Tuấn" else ((91, 22),):
+            d.arc(wr, cx - half, y, half * 2, 14, 0.5, math.pi - 0.5, 2)
+        d.line(wr, (cx - 4, 112), (cx - 6, 122), 2)
+        d.line(wr, (cx + 4, 112), (cx + 6, 122), 2)
+        for k in (-1, 1):
+            d.line(wr, (cx + k * 55, 132), (cx + k * 65, 127), 2)
+            d.line(wr, (cx + k * 55, 139), (cx + k * 65, 141), 2)
+            d.line(wr, (cx + k * 22, 149), (cx + k * 40, 148), 1.5)
+            d.line(wr, (cx + k * 16, 158), (cx + k * 28, 180), 2.5)
+    if name == "Bảo":             # ria mép
+        d.poly((92, 88, 92), _smooth([(cx - 24, 170), (cx - 8, 160), (cx, 163), (cx + 8, 160),
+                                      (cx + 24, 170), (cx, 167)]))
+    if name in ("Tuấn", "Hùng"):  # kính
+        for s in (-1, 1):
+            d.ell((84, 70, 74), cx + s * 31 - 23, 114, 46, 38, 2)
+        d.line((84, 70, 74), (cx - 8, 131), (cx + 8, 131), 2.5)
 
-    # --- mũi + miệng
-    d.circ(shade(skin, -34), cx, 156, 3)
-    my = 172
-    if mood == "smile":
-        d.arc(INK, cx - 22, my - 14, 44, 28, math.pi, 2 * math.pi, 4)
-        d.line(INK, (cx - 22, my), (cx - 25, my - 4), 3)
-        d.line(INK, (cx + 22, my), (cx + 25, my - 4), 3)
-    elif mood in ("angry", "worried"):
-        d.arc(INK, cx - 18, my + 2, 36, 22, 0, math.pi, 4)
-    else:
-        d.line(INK, (cx - 14, my + 2), (cx + 14, my + 2), 4)
-
-    return pygame.transform.smoothscale(surf, (CW, CH))
+    return _outline(pygame.transform.smoothscale(surf, (CW, CH)), r=3)
 
 
 _CACHE = {}
@@ -199,11 +282,13 @@ _DIM = {}
 
 
 def draw_character(surf, color, name_initial, pos_x, mood, active, t):
-    style = ord(name_initial[:1] or "A") % 4
-    key = (tuple(color), style, mood)
+    name = next((n for n in LOOKS if n[0] == name_initial), None)
+    if name is None:
+        name = FALLBACK[ord(name_initial[:1] or "A") % len(FALLBACK)]
+    key = (tuple(color), name, mood)
     img = _CACHE.get(key)
     if img is None:
-        img = _CACHE[key] = _build(tuple(color), style, mood)
+        img = _CACHE[key] = _build(tuple(color), name, mood)
     if not active:
         dim = _DIM.get(key)
         if dim is None:
