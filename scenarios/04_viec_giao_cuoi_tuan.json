@@ -72,33 +72,7 @@
    "prompt": "Việc được giao vào giờ chót, trong khi Minh có kế hoạch gia đình. Minh trả lời thế nào?",
    "options": [
     {
-     "text": "\"Dạ anh, tối nay và Chủ nhật em có việc gia đình. Em xin gửi anh bản khung các phần chính trước 21 giờ Chủ nhật để anh góp ý, bản hoàn chỉnh trước 8 giờ sáng thứ Hai. Anh thấy ổn không ạ?\"",
-     "effects": {
-      "empathy": 16,
-      "professionalism": 16,
-      "trust": 16
-     },
-     "flags": {
-      "negotiated": true
-     },
-     "feedback": "Nêu giới hạn của mình rõ ràng nhưng vẫn đưa phương án khả thi giúp bạn giữ ranh giới mà vẫn chứng tỏ tinh thần trách nhiệm.",
-     "next": "r1"
-    },
-    {
-     "text": "\"Dạ vâng ạ, em làm.\" (cố cười, nhắn huỷ bữa tối gia đình)",
-     "effects": {
-      "empathy": 8,
-      "professionalism": 8,
-      "trust": 8
-     },
-     "flags": {
-      "overloaded": true
-     },
-     "feedback": "Nhận việc mà không nói giới hạn có thể giữ được thiện cảm trước mắt, nhưng bạn dễ kiệt sức, chất lượng giảm và sếp không biết lịch thực tế của bạn.",
-     "next": "r1"
-    },
-    {
-     "text": "\"Anh giao việc lúc năm giờ chiều thứ Sáu thì em chịu, cuối tuần là thời gian của em.\"",
+     "text": "\"Cuối tuần em có việc rồi anh. Lần sau anh giao sớm hơn giúp em nhé.\"",
      "effects": {
       "empathy": -16,
       "professionalism": -16,
@@ -107,7 +81,33 @@
      "flags": {
       "refused_rude": true
      },
-     "feedback": "Bảo vệ thời gian cá nhân là chính đáng, nhưng từ chối cộc lốc và không đưa phương án khiến sếp thấy bạn thiếu hợp tác. Hãy nêu giới hạn kèm một lựa chọn khả thi.",
+     "feedback": "Góp ý có lý, nhưng từ chối mà không đưa phương án khiến sếp thấy bạn thiếu hợp tác.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ được anh, em sẽ thu xếp việc nhà để gửi đủ trước 8 giờ thứ Hai ạ.\"",
+     "effects": {
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
+     },
+     "flags": {
+      "overloaded": true
+     },
+     "feedback": "Trách nhiệm, nhưng không nói giới hạn thì dễ kiệt sức và sếp không biết lịch của bạn.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Tối nay em bận. Chủ nhật em gửi khung, 8 giờ thứ Hai gửi bản đủ được không ạ?\"",
+     "effects": {
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
+     },
+     "flags": {
+      "negotiated": true
+     },
+     "feedback": "Nêu giới hạn rõ và đưa phương án khả thi.",
      "next": "r1"
     }
    ]
@@ -230,20 +230,7 @@
    "prompt": "Mai rủ Minh than phiền về sếp trong nhóm chat chung. Minh nghĩ sao?",
    "options": [
     {
-     "text": "\"Mình hiểu cậu bực. Nhưng nhóm chat có cả anh Phong, mình nghĩ nên góp ý với anh ấy trực tiếp về cách giao việc thì hơn.\"",
-     "effects": {
-      "empathy": 16,
-      "professionalism": 16,
-      "trust": 16
-     },
-     "flags": {
-      "no_gossip": true
-     },
-     "feedback": "Ghi nhận cảm xúc của đồng nghiệp rồi hướng sang cách góp ý trực tiếp và đúng chỗ giúp bạn vừa ấm áp vừa chuyên nghiệp.",
-     "next": "monday"
-    },
-    {
-     "text": "\"Ừ nhắn đi, mình cũng chán lắm. Anh Phong toàn vắt kiệt nhân viên.\"",
+     "text": "\"Cậu nhắn khéo thôi nhé, mình sẽ thả tim ủng hộ để anh ấy biết ý.\"",
      "effects": {
       "empathy": -16,
       "professionalism": -16,
@@ -252,11 +239,24 @@
      "flags": {
       "gossip": true
      },
-     "feedback": "Than phiền trong nhóm chat chung, nhất là nơi sếp có thể thấy hoặc tin nhắn bị chụp lại, dễ thành rắc rối lớn. Hãy giải tỏa cảm xúc riêng tư và hướng vào giải pháp.",
+     "feedback": "Dù khéo, góp ý ngầm trong nhóm chung vẫn là than phiền công khai.",
      "next": "monday"
     },
     {
-     "text": "\"Mình không muốn dính vào chuyện này.\" (xách túi rời đi ngay)",
+     "text": "\"Mình hiểu cậu bực. Hay tụi mình góp ý riêng với anh ấy về cách giao việc?\"",
+     "effects": {
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
+     },
+     "flags": {
+      "no_gossip": true
+     },
+     "feedback": "Ghi nhận cảm xúc rồi hướng sang góp ý trực tiếp, đúng chỗ.",
+     "next": "monday"
+    },
+    {
+     "text": "\"Chuyện này cậu tự quyết nhé, mình xin không tham gia.\" (cầm ly đi)",
      "effects": {
       "empathy": 8,
       "professionalism": 8,
@@ -265,7 +265,7 @@
      "flags": {
       "distant": true
      },
-     "feedback": "Giữ khoảng cách với chuyện thị phi là khôn ngoan, nhưng bỏ đi đột ngột khiến đồng nghiệp thấy bạn lạnh nhạt. Một câu mình hiểu cậu bực sẽ ấm hơn.",
+     "feedback": "Tránh được thị phi nhưng hơi lạnh nhạt, và không giúp bạn mình dừng lại.",
      "next": "monday"
     }
    ]
@@ -311,7 +311,7 @@
    "prompt": "Anh Phong chỉ ra slide 9 thiếu nguồn số liệu ngay trước giờ gặp khách. Minh phản hồi thế nào?",
    "options": [
     {
-     "text": "\"Em xin lỗi anh, em sót phần nguồn. Em bổ sung từ báo cáo quý trong 15 phút và nhắn anh ngay khi xong ạ.\"",
+     "text": "\"Em sót nguồn ạ. 15 phút nữa em bổ sung từ báo cáo quý rồi nhắn anh.\"",
      "effects": {
       "empathy": 18,
       "professionalism": 18,
@@ -320,24 +320,11 @@
      "flags": {
       "owned": true
      },
-     "feedback": "Nhận phần lỗi của mình, nêu cách khắc phục và thời hạn cụ thể giúp sếp yên tâm và giữ được uy tín.",
+     "feedback": "Nhận lỗi, nêu cách sửa và thời hạn cụ thể.",
      "next": "ending_branch"
     },
     {
-     "text": "\"Tại anh giao gấp nên em không kịp kiểm tra ạ.\"",
-     "effects": {
-      "empathy": -18,
-      "professionalism": -18,
-      "trust": -18
-     },
-     "flags": {
-      "excuse": true
-     },
-     "feedback": "Giải thích hoàn cảnh là cần thiết, nhưng dùng nó để đổ lỗi cho người giao việc nghe như chối trách nhiệm. Hãy nhận phần của mình rồi nêu cách khắc phục.",
-     "next": "ending_branch"
-    },
-    {
-     "text": "Lặng lẽ sửa slide rồi gửi lại, không nói gì.",
+     "text": "\"Dạ vâng ạ.\" Rồi tập trung sửa ngay để kịp trước giờ khách tới.",
      "effects": {
       "empathy": 10,
       "professionalism": 10,
@@ -346,7 +333,20 @@
      "flags": {
       "silent_fix": true
      },
-     "feedback": "Tự sửa xong là tốt, nhưng không báo khiến sếp không biết vấn đề đã được xử lý. Một câu em đã bổ sung nguồn giúp sếp yên tâm.",
+     "feedback": "Hành động nhanh là tốt, nhưng sếp không biết bạn sửa gì và bao giờ xong.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Em xin lỗi, do làm gấp cuối tuần nên em sót. Em sẽ bổ sung ngay ạ.\"",
+     "effects": {
+      "empathy": -18,
+      "professionalism": -18,
+      "trust": -18
+     },
+     "flags": {
+      "excuse": true
+     },
+     "feedback": "Có xin lỗi và sửa, nhưng nhắc chuyện làm gấp thành ra đổ một phần cho sếp, lại không hẹn giờ.",
      "next": "ending_branch"
     }
    ]

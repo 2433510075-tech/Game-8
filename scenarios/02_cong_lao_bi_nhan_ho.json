@@ -100,33 +100,7 @@
    "prompt": "Anh Dũng trình bày công việc của Minh như của mình, ngay trước mặt giám đốc. Minh làm gì?",
    "options": [
     {
-     "text": "Đợi anh Dũng nói xong, Minh nhẹ nhàng bổ sung: \"Em xin bổ sung phần phân khúc khách mới em đã làm cùng anh Dũng, nếu giám đốc cần em giải thích chi tiết hơn ạ.\"",
-     "effects": {
-      "empathy": 16,
-      "professionalism": 16,
-      "trust": 16
-     },
-     "flags": {
-      "spoke_up": true
-     },
-     "feedback": "Bổ sung đúng lúc, giọng trung tính, không buộc tội giúp bạn có mặt trong công việc mà không làm anh Dũng mất mặt.",
-     "next": "after1"
-    },
-    {
-     "text": "Ngồi im, chỉ cười gượng.",
-     "effects": {
-      "empathy": 8,
-      "professionalism": 8,
-      "trust": 8
-     },
-     "flags": {
-      "silent": true
-     },
-     "feedback": "Im lặng giữ được bầu không khí, nhưng giám đốc sẽ không biết ai đứng sau công việc. Một câu bổ sung nhẹ nhàng là đủ để lộ đóng góp của bạn.",
-     "next": "after1"
-    },
-    {
-     "text": "Ngắt lời: \"Anh Dũng, phần này em làm chứ có phải anh đâu!\"",
+     "text": "Chen vào: \"Dạ phần này em làm, để em trình bày cho chính xác ạ.\"",
      "effects": {
       "empathy": -16,
       "professionalism": -16,
@@ -135,7 +109,33 @@
      "flags": {
       "outburst": true
      },
-     "feedback": "Bảo vệ công sức là chính đáng, nhưng ngắt lời công khai làm cuộc họp căng thẳng và bạn thành người gây chuyện. Hãy trao đổi riêng hoặc bổ sung bình tĩnh.",
+     "feedback": "Câu chữ lịch sự nhưng cắt ngang và ngầm nói anh Dũng không nắm rõ, làm cuộc họp căng.",
+     "next": "after1"
+    },
+    {
+     "text": "Đợi anh Dũng nói xong: \"Em xin bổ sung phần khách mới em đã làm ạ.\"",
+     "effects": {
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
+     },
+     "flags": {
+      "spoke_up": true
+     },
+     "feedback": "Bổ sung đúng lúc, không buộc tội, giúp đóng góp của bạn được nhìn thấy.",
+     "next": "after1"
+    },
+    {
+     "text": "Giữ im lặng để buổi họp suôn sẻ, định bụng sau này sẽ có dịp nói.",
+     "effects": {
+      "empathy": 8,
+      "professionalism": 8,
+      "trust": 8
+     },
+     "flags": {
+      "silent": true
+     },
+     "feedback": "Giữ được không khí, nhưng giám đốc không biết ai làm phần việc này.",
      "next": "after1"
     }
    ]
@@ -182,20 +182,7 @@
    "prompt": "Minh muốn nói chuyện với anh Dũng về chuyện vừa rồi. Minh chọn cách nào?",
    "options": [
     {
-     "text": "Hẹn riêng: \"Anh Dũng, em muốn trao đổi chút về buổi họp. Em thấy phần phân tích em làm chưa được nhắc tên, lần sau mình thống nhất cách giới thiệu đóng góp được không anh?\"",
-     "effects": {
-      "empathy": 16,
-      "professionalism": 16,
-      "trust": 16
-     },
-     "flags": {
-      "talked_direct": true
-     },
-     "feedback": "Nói trực tiếp, nêu sự việc thay vì phán xét và đề nghị cách làm cho lần sau giúp vấn đề được giải quyết mà vẫn giữ quan hệ.",
-     "next": "dung_react"
-    },
-    {
-     "text": "Nhắn cho Mai kể lể: \"Anh Dũng lại nhận công của mình, chán thật.\"",
+     "text": "Hỏi Mai trước xem nên nói thế nào, kể luôn chuyện anh Dũng nhận công.",
      "effects": {
       "empathy": 8,
       "professionalism": 8,
@@ -204,11 +191,24 @@
      "flags": {
       "complained_peer": true
      },
-     "feedback": "Giải tỏa với đồng nghiệp là dễ hiểu, nhưng chuyện dễ lan đến tai anh Dũng và bạn mất cơ hội nói thẳng với người trong cuộc.",
+     "feedback": "Xin lời khuyên là dễ hiểu, nhưng kể chuyện cho người ngoài cuộc dễ lan đến tai anh Dũng.",
      "next": "dung_react"
     },
     {
-     "text": "Gửi anh Dũng email gay gắt, đồng gửi cả nhóm: \"Anh cần ghi rõ ai làm phần nào.\"",
+     "text": "Hẹn riêng, nói rõ phần mình đã làm và đề nghị lần sau ghi tên từng người.",
+     "effects": {
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
+     },
+     "flags": {
+      "talked_direct": true
+     },
+     "feedback": "Nói trực tiếp, nêu sự việc và đề xuất cách làm cho lần sau.",
+     "next": "dung_react"
+    },
+    {
+     "text": "Gửi email lịch sự tóm tắt ai làm phần nào, đồng gửi cả nhóm cho minh bạch.",
      "effects": {
       "empathy": -16,
       "professionalism": -16,
@@ -217,7 +217,7 @@
      "flags": {
       "public_mail": true
      },
-     "feedback": "Gửi cả nhóm biến góp ý thành cuộc đối đầu công khai. Hãy bắt đầu bằng một cuộc trao đổi riêng.",
+     "feedback": "Dù viết lịch sự, đồng gửi cả nhóm khi chưa nói riêng vẫn giống bêu tên.",
      "next": "dung_react"
     }
    ]
@@ -321,7 +321,7 @@
    "prompt": "Chị Lan hỏi thẳng về việc ai thực sự làm bảng phân tích. Minh trả lời thế nào?",
    "options": [
     {
-     "text": "\"Em trình bày sự việc để chị nắm: em làm phần phân khúc và biểu đồ, có lịch sử file chung làm bằng chứng. Em đã trao đổi với anh Dũng để thống nhất cách ghi tên lần sau.\"",
+     "text": "\"Em làm phần khách mới, file còn lịch sử. Em đã nói với anh Dũng ạ.\"",
      "effects": {
       "empathy": 18,
       "professionalism": 18,
@@ -330,24 +330,11 @@
      "flags": {
       "reported_facts": true
      },
-     "feedback": "Nêu dữ kiện, bằng chứng và điều đã làm giúp quản lý có đủ thông tin mà không biến thành lời buộc tội.",
+     "feedback": "Nêu dữ kiện, bằng chứng và việc đã làm, không buộc tội ai.",
      "next": "ending_branch"
     },
     {
-     "text": "\"Em không biết ạ, chị hỏi anh Dũng đi.\"",
-     "effects": {
-      "empathy": 10,
-      "professionalism": 10,
-      "trust": 10
-     },
-     "flags": {
-      "evaded": true
-     },
-     "feedback": "Né tránh khiến quản lý mất thông tin cần thiết, và bạn bỏ lỡ cơ hội để đóng góp được ghi nhận.",
-     "next": "ending_branch"
-    },
-    {
-     "text": "\"Anh Dũng toàn nhận công của em, cả nhóm ai cũng biết. Anh ấy không đáng làm trưởng dự án.\"",
+     "text": "\"Em làm gần hết ạ, có lịch sử file. Chắc anh Dũng quen nhận phần người khác rồi.\"",
      "effects": {
       "empathy": -18,
       "professionalism": -18,
@@ -356,7 +343,20 @@
      "flags": {
       "accused": true
      },
-     "feedback": "Khái quát và công kích cá nhân làm câu chuyện mất sức nặng. Hãy chỉ nêu sự việc cụ thể và bằng chứng.",
+     "feedback": "Có bằng chứng là tốt, nhưng thêm lời suy diễn về con người làm mất sức nặng của sự thật.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Dạ hai anh em cùng làm ạ. Chuyện nhỏ thôi, chị đừng bận tâm giúp em.\"",
+     "effects": {
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
+     },
+     "flags": {
+      "evaded": true
+     },
+     "feedback": "Nghe rộng lượng nhưng làm quản lý hiểu sai sự việc và đóng góp của bạn bị chìm.",
      "next": "ending_branch"
     }
    ]

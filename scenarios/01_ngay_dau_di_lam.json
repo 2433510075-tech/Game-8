@@ -101,7 +101,18 @@
    "prompt": "Minh đáp lại chị Lan thế nào?",
    "options": [
     {
-     "text": "\"Chào chị Lan ạ! Em là Minh, em rất vui được làm việc cùng nhóm. Mong chị chỉ bảo em nhiều ạ.\"",
+     "text": "\"Dạ vâng, em là Minh ạ.\" (cười ngại rồi đứng im chờ chị nói tiếp)",
+     "effects": {
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
+     },
+     "flags": {},
+     "feedback": "Lễ phép nhưng quá ngắn. Thêm một câu chào và tỏ ý muốn học hỏi sẽ tạo thiện cảm hơn.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ em chào chị Lan, em là Minh. Em mong được chị và cả nhóm chỉ thêm ạ.\"",
      "effects": {
       "empathy": 10,
       "professionalism": 10,
@@ -110,22 +121,11 @@
      "flags": {
       "polite": true
      },
-     "feedback": "Chào rõ ràng, nêu tên và thể hiện tinh thần học hỏi giúp tạo ấn tượng đầu tiên tốt.",
+     "feedback": "Chào rõ ràng, nêu tên và tỏ ý muốn học hỏi giúp tạo ấn tượng đầu tiên tốt.",
      "next": "r1"
     },
     {
-     "text": "\"Dạ... vâng ạ.\" (cúi mặt, nói nhỏ)",
-     "effects": {
-      "empathy": 5,
-      "professionalism": 5,
-      "trust": 5
-     },
-     "flags": {},
-     "feedback": "Trả lời quá ngắn và né ánh mắt khiến người đối diện khó đọc được thái độ của bạn. Một câu giới thiệu ngắn là đủ để tạo thiện cảm.",
-     "next": "r1"
-    },
-    {
-     "text": "\"Ừ, em đây. Chị chờ em chút, em nhắn tin xong đã.\" (mắt vẫn nhìn điện thoại)",
+     "text": "\"Dạ em chào chị, em là Minh ạ.\" (miệng chào nhưng mắt vẫn nhìn điện thoại)",
      "effects": {
       "empathy": -10,
       "professionalism": -10,
@@ -134,7 +134,7 @@
      "flags": {
       "rude": true
      },
-     "feedback": "Dùng điện thoại khi đang chào cấp trên là thiếu tôn trọng. Hãy cất điện thoại và dành sự chú ý cho người đối diện.",
+     "feedback": "Lời chào đúng nhưng mắt vẫn dán vào điện thoại là thiếu tôn trọng người đối diện.",
      "next": "r1"
     }
    ]
@@ -233,31 +233,7 @@
    "prompt": "Yêu cầu hơi mơ hồ. Minh sẽ làm gì?",
    "options": [
     {
-     "text": "\"Chị cho em hỏi thêm: báo cáo theo mẫu nào, có cần so sánh với tuần trước không, và em gửi chị qua kênh nào ạ?\"",
-     "effects": {
-      "empathy": 10,
-      "professionalism": 10,
-      "trust": 10
-     },
-     "flags": {
-      "clarified": true
-     },
-     "feedback": "Hỏi lại yêu cầu ngay từ đầu giúp tránh làm sai và làm lại, đồng thời cho thấy bạn nghiêm túc.",
-     "next": "r2"
-    },
-    {
-     "text": "\"Dạ em làm được ạ, chị yên tâm!\" (không hỏi thêm gì)",
-     "effects": {
-      "empathy": 5,
-      "professionalism": 5,
-      "trust": 5
-     },
-     "flags": {},
-     "feedback": "Nhận việc ngay nghe có vẻ chủ động, nhưng nếu đoán sai định dạng hay yêu cầu bạn sẽ mất thời gian sửa lại.",
-     "next": "r2"
-    },
-    {
-     "text": "\"Chị ơi em chưa quen hệ thống nên chắc không kịp đâu ạ.\"",
+     "text": "\"Dạ em mới vào, chưa rành hệ thống, em sợ là không kịp 17 giờ đâu ạ.\"",
      "effects": {
       "empathy": -10,
       "professionalism": -10,
@@ -266,7 +242,31 @@
      "flags": {
       "overwhelmed": true
      },
-     "feedback": "Nói giới hạn của mình là đúng, nhưng từ chối thẳng mà không đề xuất hướng xử lý (cần hỗ trợ gì, làm được phần nào) sẽ khiến cấp trên thấy bạn thiếu chủ động.",
+     "feedback": "Nói ra khó khăn là đúng, nhưng chưa nói cần hỗ trợ gì hay làm được phần nào.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Chị cho em hỏi mẫu báo cáo, kỳ cần so sánh và cách gửi để em làm đúng ạ.\"",
+     "effects": {
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
+     },
+     "flags": {
+      "clarified": true
+     },
+     "feedback": "Hỏi đúng những điểm còn mơ hồ ngay từ đầu giúp tránh phải làm lại.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Dạ để em tự xem các báo cáo cũ rồi làm theo, chị cứ yên tâm ạ.\"",
+     "effects": {
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
+     },
+     "flags": {},
+     "feedback": "Chủ động là tốt, nhưng báo cáo cũ có thể không đúng yêu cầu lần này. Hỏi lại một phút sẽ chắc hơn.",
      "next": "r2"
     }
    ]
@@ -383,18 +383,7 @@
    "prompt": "Minh trả lời anh Hùng ra sao?",
    "options": [
     {
-     "text": "\"Em muốn giúp anh, nhưng chiều nay em có báo cáo gấp cho chị Lan. Xong việc em sẽ xem anh còn cần gì nhé.\"",
-     "effects": {
-      "empathy": 10,
-      "professionalism": 10,
-      "trust": 10
-     },
-     "flags": {},
-     "feedback": "Từ chối khéo kèm lý do rõ ràng và lời đề nghị giúp sau là cách giữ quan hệ mà vẫn bảo vệ ưu tiên của mình.",
-     "next": "c4_intro"
-    },
-    {
-     "text": "\"Dạ được anh, để em làm.\"",
+     "text": "\"Dạ anh gửi em đi, em tranh thủ làm xen với báo cáo của chị Lan ạ.\"",
      "effects": {
       "empathy": 5,
       "professionalism": 5,
@@ -403,18 +392,29 @@
      "flags": {
       "overloaded": true
      },
-     "feedback": "Giúp đồng nghiệp là tốt, nhưng nhận thêm việc khi mình đang có deadline có thể khiến bạn trễ việc chính.",
+     "feedback": "Nhiệt tình nhưng ôm thêm việc khi đang có hạn gấp dễ làm trễ việc chính.",
      "next": "c4_intro"
     },
     {
-     "text": "\"Việc của anh sao anh không tự làm?\"",
+     "text": "\"Em cũng đang bận. Bảng chấm công là việc của anh mà, anh sắp xếp đi.\"",
      "effects": {
       "empathy": -10,
       "professionalism": -10,
       "trust": -10
      },
      "flags": {},
-     "feedback": "Từ chối là quyền của bạn, nhưng giọng điệu cộc và mang tính phán xét làm tổn thương quan hệ. Hãy nói về hoàn cảnh của mình thay vì chất vấn người khác.",
+     "feedback": "Từ chối là quyền của bạn, nhưng nhắc kiểu trách móc làm đồng nghiệp khó chịu.",
+     "next": "c4_intro"
+    },
+    {
+     "text": "\"Chiều nay em kẹt báo cáo cho chị Lan. Xong việc đó em phụ anh được không?\"",
+     "effects": {
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
+     },
+     "flags": {},
+     "feedback": "Nói rõ ưu tiên và đề nghị giúp sau, vừa giữ quan hệ vừa giữ được việc chính.",
      "next": "c4_intro"
     }
    ]
@@ -447,18 +447,29 @@
    "prompt": "Anh Hùng bắt đầu nói xấu chị Lan, và Mai đang đứng nghe ở gần đó.",
    "options": [
     {
-     "text": "\"Em mới vào nên chưa đánh giá được ạ. Em nghĩ chỗ nào chưa rõ thì mình hỏi thẳng chị Lan.\"",
+     "text": "\"Em mới vào nên chưa rõ. Chỗ nào chưa hiểu chắc em sẽ hỏi lại chị ấy ạ.\"",
      "effects": {
       "empathy": 10,
       "professionalism": 10,
       "trust": 10
      },
      "flags": {},
-     "feedback": "Không hùa theo, chuyển sang hướng giải quyết trực tiếp. Bạn giữ được uy tín và không gây thù.",
+     "feedback": "Không hùa theo và hướng sang cách giải quyết trực tiếp, bạn giữ được uy tín.",
      "next": "after_pantry"
     },
     {
-     "text": "\"Dạ đúng, em cũng thấy chị ấy hơi khó tính.\"",
+     "text": "\"Dạ vậy ạ.\" (cười cho qua rồi hỏi Mai pha cà phê loại gì)",
+     "effects": {
+      "empathy": 5,
+      "professionalism": 5,
+      "trust": 5
+     },
+     "flags": {},
+     "feedback": "Tránh được thị phi, nhưng \"dạ vậy ạ\" có thể bị hiểu là đồng tình.",
+     "next": "after_pantry"
+    },
+    {
+     "text": "\"Dạ, sáng nay em cũng thấy chị giao hơi chung chung, để em cẩn thận ạ.\"",
      "effects": {
       "empathy": -10,
       "professionalism": -10,
@@ -467,18 +478,7 @@
      "flags": {
       "gossip": true
      },
-     "feedback": "Hùa theo để được lòng đồng nghiệp là cái giá rất đắt: lời nói có thể đến tai người bị nhắc, và bạn bị coi là người thiếu chín chắn.",
-     "next": "after_pantry"
-    },
-    {
-     "text": "Chỉ cười trừ rồi cúi xuống ăn tiếp.",
-     "effects": {
-      "empathy": 5,
-      "professionalism": 5,
-      "trust": 5
-     },
-     "flags": {},
-     "feedback": "Im lặng giúp bạn khỏi rắc rối, nhưng cười trừ có thể bị hiểu là đồng tình. Một câu chuyển chủ đề nhẹ nhàng sẽ rõ ràng hơn.",
+     "feedback": "Nghe nhẹ nhàng nhưng vẫn là đồng tình nói sau lưng, rất dễ bị kể lại.",
      "next": "after_pantry"
     }
    ]
@@ -550,33 +550,7 @@
    "prompt": "Còn hai tiếng nữa là đến hạn. Minh xử lý thế nào?",
    "options": [
     {
-     "text": "Nhắn chị Lan: \"Chị ơi, file Miền Nam đang thiếu dữ liệu 2 ngày. Em đề xuất nhờ anh Hùng bổ sung, trong lúc đó em làm xong các khu vực còn lại. Chị thấy sao ạ?\"",
-     "effects": {
-      "empathy": 10,
-      "professionalism": 10,
-      "trust": 10
-     },
-     "flags": {
-      "reported": true
-     },
-     "feedback": "Báo sớm, nêu sự việc khách quan và kèm đề xuất giải quyết là cách báo vấn đề tốt nhất: cấp trên có thông tin để quyết định kịp thời.",
-     "next": "cons"
-    },
-    {
-     "text": "Tự ước lượng 2 ngày còn thiếu theo xu hướng và không nói với ai.",
-     "effects": {
-      "empathy": -10,
-      "professionalism": -10,
-      "trust": -10
-     },
-     "flags": {
-      "fudged": true
-     },
-     "feedback": "Tự điền số ước lượng mà không báo là che giấu rủi ro. Nếu bị phát hiện, hậu quả lớn hơn nhiều so với việc nói thẳng từ đầu.",
-     "next": "cons"
-    },
-    {
-     "text": "Nhắn vào nhóm chat chung: \"File của anh Hùng sai rồi, ai nhập mà ẩu vậy?\"",
+     "text": "Nhắn nhóm chung: \"File Miền Nam thiếu 2 ngày, ai phụ trách bổ sung giúp em ạ.\" kèm ảnh lỗi.",
      "effects": {
       "empathy": -10,
       "professionalism": -10,
@@ -585,7 +559,33 @@
      "flags": {
       "blamed": true
      },
-     "feedback": "Đổ lỗi công khai không giải quyết vấn đề mà còn làm đồng nghiệp mất mặt. Hãy báo cho người phụ trách và cấp trên một cách riêng tư, tập trung vào cách khắc phục.",
+     "feedback": "Lời lẽ lịch sự nhưng đưa lỗi lên nhóm chung khiến người nhập liệu mất mặt, còn chị Lan chưa được báo riêng.",
+     "next": "cons"
+    },
+    {
+     "text": "Tạm điền số theo xu hướng, ghi chú nhỏ cuối file, nộp đúng hạn rồi tính tiếp.",
+     "effects": {
+      "empathy": -10,
+      "professionalism": -10,
+      "trust": -10
+     },
+     "flags": {
+      "fudged": true
+     },
+     "feedback": "Ghi chú nhỏ rất dễ bị bỏ sót. Số ước lượng chưa được duyệt vẫn là rủi ro bị che đi.",
+     "next": "cons"
+    },
+    {
+     "text": "Báo chị Lan chỗ thiếu, đề xuất nhờ anh Hùng bổ sung, còn mình làm tiếp phần khác.",
+     "effects": {
+      "empathy": 10,
+      "professionalism": 10,
+      "trust": 10
+     },
+     "flags": {
+      "reported": true
+     },
+     "feedback": "Báo sớm, nêu đúng sự việc và kèm đề xuất để cấp trên kịp quyết định.",
      "next": "cons"
     }
    ]

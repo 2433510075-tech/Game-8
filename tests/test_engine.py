@@ -122,8 +122,8 @@ def test_validator_catches_errors():
 
 def test_branching_consequences():
     scn = load("03_khach_hang_noi_gian.json")
-    best = play(scn, (0, 0, 0))
-    worst = play(scn, (1, 1, 1))
+    best = play(scn, (1, 0, 1))
+    worst = play(scn, (2, 2, 2))
     assert best.node["grade"] == "A" and worst.node["grade"] == "D"
     assert best.stats != worst.stats
     assert all(0 <= v <= 100 for v in best.stats.values()) and all(0 <= v <= 100 for v in worst.stats.values())
@@ -174,8 +174,8 @@ def test_save_load_midway():
 
 def test_analysis_and_radar():
     scn = load("03_khach_hang_noi_gian.json")
-    a = analysis.analyze(play(scn, (0, 0, 0)).stats, scn["stats"], play(scn, (0, 0, 0)).history)
-    b = analysis.analyze(play(scn, (1, 1, 1)).stats, scn["stats"], play(scn, (1, 1, 1)).history)
+    a = analysis.analyze(play(scn, (1, 0, 1)).stats, scn["stats"], play(scn, (1, 0, 1)).history)
+    b = analysis.analyze(play(scn, (2, 2, 2)).stats, scn["stats"], play(scn, (2, 2, 2)).history)
     assert a["overall"] > b["overall"] and a["paragraphs"] != b["paragraphs"]
     assert b["worst"] is not None and a["best"] is not None
     big = radar.area(radar.polygon([100, 100, 100], 0, 0, 100))

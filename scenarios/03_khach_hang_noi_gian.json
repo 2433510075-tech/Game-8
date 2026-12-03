@@ -72,33 +72,7 @@
    "prompt": "Ông Bảo đang rất tức giận qua điện thoại. Minh mở lời thế nào?",
    "options": [
     {
-     "text": "\"Em xin lỗi vì sự bất tiện này, anh Bảo. Em hiểu việc phải hoãn khai trương ảnh hưởng nhiều đến anh. Anh cho em vài phút kiểm tra đơn hàng ngay để báo anh chính xác nhé?\"",
-     "effects": {
-      "empathy": 16,
-      "professionalism": 16,
-      "trust": 16
-     },
-     "flags": {
-      "calmed": true
-     },
-     "feedback": "Xin lỗi, gọi đúng tên điều khách đang lo (việc hoãn khai trương) rồi chuyển ngay sang hành động giúp khách hạ nhiệt và thấy được tôn trọng.",
-     "next": "r1"
-    },
-    {
-     "text": "\"Dạ đơn của anh bị kẹt bên vận chuyển chứ không phải lỗi bên em ạ.\"",
-     "effects": {
-      "empathy": -16,
-      "professionalism": -16,
-      "trust": -16
-     },
-     "flags": {
-      "deflected": true
-     },
-     "feedback": "Đổ cho bên thứ ba lúc khách đang bức xúc nghe như chối trách nhiệm. Khách chỉ quan tâm khi nào mình nhận được hàng.",
-     "next": "r1"
-    },
-    {
-     "text": "\"Dạ em rất tiếc ạ. Anh vui lòng bình tĩnh, theo quy định công ty thì...\"",
+     "text": "\"Em rất tiếc ạ. Theo quy trình, anh cho em xin mã đơn và số hợp đồng trước.\"",
      "effects": {
       "empathy": 8,
       "professionalism": 8,
@@ -107,7 +81,33 @@
      "flags": {
       "scripted": true
      },
-     "feedback": "Câu trả lời theo kịch bản và lời khuyên bình tĩnh khiến khách thấy bị gạt đi. Hãy ghi nhận cảm xúc của họ bằng lời của chính bạn.",
+     "feedback": "Đúng quy trình nhưng chưa ghi nhận nỗi lo của khách, nên nghe lạnh và máy móc.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Em xin lỗi anh. Hoãn khai trương là việc lớn, để em kiểm tra đơn ngay ạ.\"",
+     "effects": {
+      "empathy": 16,
+      "professionalism": 16,
+      "trust": 16
+     },
+     "flags": {
+      "calmed": true
+     },
+     "feedback": "Xin lỗi, ghi nhận đúng điều khách lo rồi chuyển ngay sang hành động.",
+     "next": "r1"
+    },
+    {
+     "text": "\"Dạ em hiểu ạ. Có thể bên vận chuyển bị kẹt, để em hỏi họ xem sao.\"",
+     "effects": {
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
+     },
+     "flags": {
+      "deflected": true
+     },
+     "feedback": "Đoán nguyên nhân và đẩy sang bên thứ ba khi chưa kiểm tra nghe như chối trách nhiệm.",
      "next": "r1"
     }
    ]
@@ -211,7 +211,7 @@
    "prompt": "Minh phải báo tình hình cho ông Bảo. Minh nói thế nào?",
    "options": [
     {
-     "text": "\"Em báo thật với anh: 14 giờ chiều mai giao được 120 bộ, 80 bộ còn lại khoảng thứ Hai. Em đề xuất giao 120 bộ trước để anh kịp khai trương, và xin quản lý giảm phí vận chuyển. Anh thấy ổn không ạ?\"",
+     "text": "\"Mai giao được 120 bộ, còn 80 bộ khoảng thứ Hai. Anh nhận trước một phần nhé?\"",
      "effects": {
       "empathy": 16,
       "professionalism": 16,
@@ -220,24 +220,11 @@
      "flags": {
       "honest_plan": true
      },
-     "feedback": "Nói thật tình hình, đưa phương án cụ thể và để khách chọn giúp bạn lấy lại quyền chủ động và xây niềm tin dài hạn.",
+     "feedback": "Nói thật, đưa phương án cụ thể và để khách chọn.",
      "next": "r2"
     },
     {
-     "text": "\"Em hứa sáng mai đủ 200 bộ có mặt tại chỗ anh, anh yên tâm!\"",
-     "effects": {
-      "empathy": -16,
-      "professionalism": -16,
-      "trust": -16
-     },
-     "flags": {
-      "overpromised": true
-     },
-     "feedback": "Lời hứa vượt khả năng làm khách yên tâm lúc đầu, nhưng nếu không giữ được thì niềm tin mất nhiều hơn so với việc nói thật ngay từ đầu.",
-     "next": "r2"
-    },
-    {
-     "text": "\"Việc giao hàng em không quyết được. Anh gọi trực tiếp bộ phận kho giúp em nhé.\"",
+     "text": "\"Để chắc nhất, em gửi anh số bộ phận kho, anh hỏi họ lịch giao chính xác ạ.\"",
      "effects": {
       "empathy": -16,
       "professionalism": -16,
@@ -246,7 +233,20 @@
      "flags": {
       "passed": true
      },
-     "feedback": "Đẩy khách sang bộ phận khác mà không hỗ trợ khiến họ phải gọi nhiều nơi. Hãy giữ vai người điều phối và theo dõi giúp khách.",
+     "feedback": "Lời lẽ nhã nhặn nhưng vẫn là đẩy khách đi nơi khác. Bạn nên làm đầu mối.",
+     "next": "r2"
+    },
+    {
+     "text": "\"Em sẽ ép kho giao đủ 200 bộ trong ngày mai, anh cứ chuẩn bị khai trương ạ.\"",
+     "effects": {
+      "empathy": -16,
+      "professionalism": -16,
+      "trust": -16
+     },
+     "flags": {
+      "overpromised": true
+     },
+     "feedback": "Nghe rất quyết tâm nhưng vượt khả năng kho. Không giữ được lời thì mất niềm tin.",
      "next": "r2"
     }
    ]
@@ -350,33 +350,7 @@
    "prompt": "Chị Lan hỏi về cuộc gọi. Minh báo cáo thế nào?",
    "options": [
     {
-     "text": "\"Em báo chị toàn bộ: lý do khách bức xúc, những gì em đã nói với khách và chỗ em chưa chắc. Em xin chị duyệt hỗ trợ, và em sẽ cập nhật tiến độ cho khách mỗi sáng.\"",
-     "effects": {
-      "empathy": 18,
-      "professionalism": 18,
-      "trust": 18
-     },
-     "flags": {
-      "reported": true
-     },
-     "feedback": "Báo đầy đủ, kể cả điều mình chưa chắc, kèm đề xuất hỗ trợ giúp quản lý có thông tin để quyết định và giúp bạn được bảo vệ khi có biến.",
-     "next": "ending_branch"
-    },
-    {
-     "text": "\"Dạ không có gì nghiêm trọng đâu chị, em xử lý được ạ.\"",
-     "effects": {
-      "empathy": -18,
-      "professionalism": -18,
-      "trust": -18
-     },
-     "flags": {
-      "hid": true
-     },
-     "feedback": "Giấu vấn đề khiến quản lý bị động khi khách tìm tới; nếu sự việc lộ ra từ phía khách, bạn mất cả niềm tin lẫn cơ hội được hỗ trợ.",
-     "next": "ending_branch"
-    },
-    {
-     "text": "\"Tại kho giao chậm, em đã nói với khách vậy. Chị nhắc kho giúp em.\"",
+     "text": "\"Kho giao trễ nên khách bực. Em đã xin lỗi và báo lịch, chị thúc kho giúp em.\"",
      "effects": {
       "empathy": 10,
       "professionalism": 10,
@@ -385,7 +359,33 @@
      "flags": {
       "blamed_wh": true
      },
-     "feedback": "Đổ lỗi cho bộ phận khác khi báo cáo không giải quyết được vấn đề. Hãy nêu dữ kiện, điều bạn đã làm và đề xuất cách khắc phục.",
+     "feedback": "Có thông tin nhưng nhấn vào lỗi của kho, thiếu phần chưa chắc và phương án của bạn.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Em kể chị lý do, điều em đã hứa và chỗ em chưa chắc. Chị duyệt hỗ trợ giúp em.\"",
+     "effects": {
+      "empathy": 18,
+      "professionalism": 18,
+      "trust": 18
+     },
+     "flags": {
+      "reported": true
+     },
+     "feedback": "Báo đủ, kể cả điều chưa chắc, kèm đề xuất để quản lý quyết định.",
+     "next": "ending_branch"
+    },
+    {
+     "text": "\"Khách hơi căng nhưng em có phương án rồi, khi nào xong em báo chị một thể ạ.\"",
+     "effects": {
+      "empathy": -18,
+      "professionalism": -18,
+      "trust": -18
+     },
+     "flags": {
+      "hid": true
+     },
+     "feedback": "Nghe chủ động nhưng quản lý không đủ thông tin và sẽ bị động nếu khách gọi tới.",
      "next": "ending_branch"
     }
    ]
