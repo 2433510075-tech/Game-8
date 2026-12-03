@@ -120,7 +120,7 @@ class CloudClient:
         if status >= 400:
             detail = js.get("detail") if isinstance(js, dict) else None
             if isinstance(detail, list):   # lỗi kiểm tra dữ liệu của FastAPI
-                detail = "Tên đăng nhập 3-32 ký tự (chữ, số, _ . -), mật khẩu tối thiểu 8 ký tự"
+                detail = "Tên hoặc mật khẩu chưa đúng quy định"
             if status == 401 and auth and self.token:
                 self.token = None
                 detail = "Phiên đăng nhập hết hạn, hãy đăng nhập lại"
